@@ -1,0 +1,46 @@
+<Application x:Class="GorgonNexus.App.App"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:vm="clr-namespace:GorgonNexus.App.ViewModels"
+             xmlns:views="clr-namespace:GorgonNexus.App.Views"
+             xmlns:converters="clr-namespace:GorgonNexus.App.Converters"
+             ShutdownMode="OnExplicitShutdown">
+    <Application.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceDictionary Source="Themes/DarkTheme.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+
+            <converters:InverseBooleanConverter x:Key="InverseBooleanConverter" />
+            <converters:BooleanToVisibilityConverter x:Key="BooleanToVisibilityConverter" />
+            <converters:BooleanToVisibilityConverter x:Key="InverseBooleanToVisibilityConverter" Inverse="True" />
+            <converters:StringToVisibilityConverter x:Key="StringToVisibilityConverter" />
+            <converters:WorkOrderAvailabilityBrushConverter x:Key="WorkOrderAvailabilityBrushConverter" />
+            <converters:WorkOrderAvailabilityTextConverter x:Key="WorkOrderAvailabilityTextConverter" />
+            <converters:VendorQualityBrushConverter x:Key="VendorQualityBrushConverter" />
+            <converters:VendorQualityBackgroundConverter x:Key="VendorQualityBackgroundConverter" />
+            <converters:VendorQualityTextConverter x:Key="VendorQualityTextConverter" />
+            <converters:MoneyConverter x:Key="MoneyConverter" />
+            <converters:ListJoinConverter x:Key="ListJoinConverter" />
+            <converters:SelectedOpacityConverter x:Key="SelectedOpacityConverter" />
+            <converters:SelectedMarkConverter x:Key="SelectedMarkConverter" />
+            <converters:CollectionToVisibilityConverter x:Key="CollectionToVisibilityConverter" />
+
+            <DataTemplate DataType="{x:Type vm:OverviewViewModel}">
+                <views:OverviewView />
+            </DataTemplate>
+            <DataTemplate DataType="{x:Type vm:WorkOrdersViewModel}">
+                <views:WorkOrdersView />
+            </DataTemplate>
+            <DataTemplate DataType="{x:Type vm:VendorRoutesViewModel}">
+                <views:VendorRoutesView />
+            </DataTemplate>
+            <DataTemplate DataType="{x:Type vm:DataViewModel}">
+                <views:DataView />
+            </DataTemplate>
+            <DataTemplate DataType="{x:Type vm:SettingsViewModel}">
+                <views:SettingsView />
+            </DataTemplate>
+        </ResourceDictionary>
+    </Application.Resources>
+</Application>

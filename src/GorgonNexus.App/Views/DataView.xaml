@@ -1,0 +1,193 @@
+<UserControl x:Class="GorgonNexus.App.Views.DataView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+        <StackPanel>
+            <Grid Margin="0,0,0,14">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+
+                <Border Grid.Column="0" Style="{StaticResource CardBorderStyle}" Margin="0,0,8,0">
+                    <StackPanel>
+                        <TextBlock Text="LOCAL GAME DATA" Style="{StaticResource CaptionTextStyle}" />
+                        <TextBlock Text="{Binding LocalVersion}"
+                                   Margin="0,8,0,0"
+                                   FontSize="24"
+                                   FontWeight="SemiBold"
+                                   Foreground="{DynamicResource TextPrimaryBrush}" />
+                        <TextBlock Text="{Binding GameDataStatus}"
+                                   Margin="0,6,0,0"
+                                   FontSize="11"
+                                   TextWrapping="Wrap"
+                                   Foreground="{DynamicResource AccentBrush}" />
+                    </StackPanel>
+                </Border>
+
+                <Border Grid.Column="1" Style="{StaticResource CardBorderStyle}" Margin="4,0,4,0">
+                    <StackPanel>
+                        <TextBlock Text="CDN VERSION" Style="{StaticResource CaptionTextStyle}" />
+                        <TextBlock Text="{Binding RemoteVersion}"
+                                   Margin="0,8,0,0"
+                                   FontSize="24"
+                                   FontWeight="SemiBold"
+                                   Foreground="{DynamicResource TextPrimaryBrush}" />
+                        <TextBlock Text="client.projectgorgon.com"
+                                   Margin="0,6,0,0"
+                                   Style="{StaticResource CaptionTextStyle}" />
+                    </StackPanel>
+                </Border>
+
+                <Border Grid.Column="2" Style="{StaticResource CardBorderStyle}" Margin="8,0,0,0">
+                    <StackPanel>
+                        <TextBlock Text="GORGON NEXUS" Style="{StaticResource CaptionTextStyle}" />
+                        <TextBlock Text="{Binding CurrentAppVersion, StringFormat=v{0}}"
+                                   Margin="0,8,0,0"
+                                   FontSize="24"
+                                   FontWeight="SemiBold"
+                                   Foreground="{DynamicResource TextPrimaryBrush}" />
+                        <TextBlock Text="{Binding AppUpdateStatus}"
+                                   Margin="0,6,0,0"
+                                   FontSize="11"
+                                   TextWrapping="Wrap"
+                                   Foreground="{DynamicResource TextMutedBrush}" />
+                    </StackPanel>
+                </Border>
+            </Grid>
+
+            <Border Style="{StaticResource PanelBorderStyle}" Padding="16" Margin="0,0,0,14">
+                <StackPanel>
+                    <Grid>
+                        <TextBlock Text="Updates and scanning" Style="{StaticResource PanelTitleStyle}" VerticalAlignment="Center" />
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                            <Button Content="Refresh exports"
+                                    Style="{StaticResource SecondaryButtonStyle}"
+                                    Command="{Binding RefreshCommand}"
+                                    Margin="0,0,8,0" />
+                            <Button Content="Check game data"
+                                    Style="{StaticResource SecondaryButtonStyle}"
+                                    Command="{Binding CheckGameDataCommand}"
+                                    Margin="0,0,8,0" />
+                            <Button Content="Update game data"
+                                    Style="{StaticResource PrimaryButtonStyle}"
+                                    Command="{Binding UpdateGameDataCommand}" />
+                        </StackPanel>
+                    </Grid>
+
+                    <Grid Margin="0,14,0,0">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel>
+                            <ProgressBar IsIndeterminate="{Binding IsBusy}"
+                                         Visibility="{Binding IsBusy, Converter={StaticResource BooleanToVisibilityConverter}}"
+                                         Margin="0,0,0,8" />
+                            <TextBlock Text="{Binding ProgressText}"
+                                       FontSize="11"
+                                       Foreground="{DynamicResource AccentBrush}"
+                                       Visibility="{Binding ProgressText, Converter={StaticResource StringToVisibilityConverter}}" />
+                            <TextBlock Text="{Binding StatusMessage}"
+                                       FontSize="11"
+                                       Foreground="{DynamicResource TextMutedBrush}"
+                                       TextWrapping="Wrap"
+                                       Visibility="{Binding StatusMessage, Converter={StaticResource StringToVisibilityConverter}}" />
+                        </StackPanel>
+                        <Button Grid.Column="1"
+                                Content="Check app update"
+                                Style="{StaticResource SecondaryButtonStyle}"
+                                Command="{Binding CheckAppUpdateCommand}"
+                                Margin="10,0,0,0"
+                                VerticalAlignment="Top" />
+                        <Button Grid.Column="2"
+                                Content="Install update"
+                                Style="{StaticResource PrimaryButtonStyle}"
+                                Command="{Binding InstallAppUpdateCommand}"
+                                Margin="8,0,0,0"
+                                VerticalAlignment="Top"
+                                Visibility="{Binding AppUpdateAvailable, Converter={StaticResource BooleanToVisibilityConverter}}" />
+                    </Grid>
+                </StackPanel>
+            </Border>
+
+            <Border Style="{StaticResource PanelBorderStyle}" Padding="16" Margin="0,0,0,14">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Grid.Column="0" Margin="0,0,12,0">
+                        <Grid>
+                            <TextBlock Text="Game data folder" Style="{StaticResource CaptionTextStyle}" />
+                            <Button Content="Open"
+                                    Style="{StaticResource SubtleButtonStyle}"
+                                    HorizontalAlignment="Right"
+                                    Padding="8,2"
+                                    Command="{Binding OpenDataCommand}" />
+                        </Grid>
+                        <TextBlock Text="{Binding DataPath}"
+                                   Margin="0,5,0,0"
+                                   FontSize="11"
+                                   TextWrapping="Wrap"
+                                   Foreground="{DynamicResource TextSecondaryBrush}" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" Margin="12,0,0,0">
+                        <Grid>
+                            <TextBlock Text="Character reports folder" Style="{StaticResource CaptionTextStyle}" />
+                            <Button Content="Open"
+                                    Style="{StaticResource SubtleButtonStyle}"
+                                    HorizontalAlignment="Right"
+                                    Padding="8,2"
+                                    Command="{Binding OpenReportsCommand}" />
+                        </Grid>
+                        <TextBlock Text="{Binding ReportsPath}"
+                                   Margin="0,5,0,0"
+                                   FontSize="11"
+                                   TextWrapping="Wrap"
+                                   Foreground="{DynamicResource TextSecondaryBrush}" />
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+            <Border Style="{StaticResource PanelBorderStyle}">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+                    <Grid Margin="16,14,16,10">
+                        <TextBlock Text="Detected characters" Style="{StaticResource PanelTitleStyle}" VerticalAlignment="Center" />
+                        <TextBlock Text="{Binding CharacterSummary}"
+                                   HorizontalAlignment="Right"
+                                   VerticalAlignment="Center"
+                                   Style="{StaticResource MutedTextStyle}" />
+                    </Grid>
+                    <DataGrid Grid.Row="1"
+                              ItemsSource="{Binding Characters}"
+                              AutoGenerateColumns="False"
+                              CanUserAddRows="False"
+                              CanUserDeleteRows="False"
+                              CanUserResizeRows="False"
+                              IsReadOnly="True"
+                              HeadersVisibility="Column"
+                              SelectionMode="Single"
+                              Style="{StaticResource DataGridStyle}"
+                              BorderThickness="0,1,0,0"
+                              MinHeight="240">
+                        <DataGrid.Columns>
+                            <DataGridTextColumn Header="Character" Binding="{Binding DisplayName}" Width="*" />
+                            <DataGridTextColumn Header="Industry" Binding="{Binding IndustryLevel}" Width="80" />
+                            <DataGridTextColumn Header="Storage items" Binding="{Binding StorageItems}" Width="100" />
+                            <DataGridTextColumn Header="Exported" Binding="{Binding ExportTime}" Width="150" />
+                            <DataGridTextColumn Header="Character file" Binding="{Binding CharacterFile}" Width="1.4*" />
+                            <DataGridTextColumn Header="Storage file" Binding="{Binding StorageFile}" Width="1.2*" />
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </Grid>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

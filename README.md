@@ -1,0 +1,134 @@
+# Gorgon Nexus
+
+Gorgon Nexus is a Windows companion app for Project Gorgon. It keeps a local copy of the live game data catalogue, reads character exports from the game's `Reports` folder, and provides focused tools for Work Orders and vendor selling routes.
+
+The app is built with C# and WPF on .NET 9, uses a dark interface, runs in the system tray, and can update both game data and itself from GitHub Releases.
+
+## Features
+
+### Base app
+
+- Downloads and caches the current Project Gorgon CDN data set on first launch.
+- Checks for game data updates automatically and provides a manual update button.
+- Reads character and storage exports from the Project Gorgon `Reports` folder.
+- Automatically uses the newest export for each character.
+- Stores settings, game data, work-order history, and staged updates under `%LOCALAPPDATA%\GorgonNexus`.
+- Minimizes to the system tray when the window is closed, by default.
+- Supports optional automatic update checks and a manual "Check app update" action.
+- Uses a dark theme designed for low eye strain while keeping status colors readable.
+
+### Work Orders
+
+- Browse all 1,300+ work orders from the current game data.
+- Select optional work orders to track.
+- Always track the Hellfreeze work orders (`quest_50750` through `quest_50754`).
+- Only consider work orders within each character's Industry level.
+- Estimate work-order cooldowns from the first observed availability plus the CDN reuse period, typically 30 days.
+- Show required items, quantities, boards, rewards, XP, skill, and Industry requirements in one table.
+- Show which characters currently have all eligible tracked work orders available.
+- Raise an in-app alert banner and tray notification when a character has every eligible tracked work order ready.
+
+### Vendor Routes
+
+- Select the item categories you want to sell: Books, Gear, Jewelry, Skins, and Skulls.
+- Set an optional minimum vendor cap per category, so low-cap vendors can be ignored for expensive items.
+- Set a minimum vendor money threshold, defaulting to 3,000 councils.
+- List matching zones, NPCs, accepted item types, and available vendor money.
+- Read vendor caps from NPC `Store` services and subtract each character's councils spent.
+- Treat the exported `VendorResetTime` as the next reset time and fall back to a 168-hour timer from the export timestamp when needed.
+- Detect characters whose vendors are fully reset.
+- Calculate reset times locally and show the next reset for active vendor timers.
+- Color-code accepted item types by estimated sell quality.
+
+## Requirements
+
+- Windows 10 or Windows 11, 64-bit.
+- .NET 9 Desktop Runtime for running a framework-dependent build.
+- Project Gorgon installed with character reports exported to the default Reports folder, or a custom game folder selected in Settings.
+- .NET 9 SDK for building from source.
+
+## Getting started
+
+1. Start Gorgon Nexus.
+2. On first launch, wait for the game data download to finish. The app downloads the same CDN snapshot used by the game client and stores it under `%LOCALAPPDATA%\GorgonNexus\GameData`.
+3. Confirm the game folder in Settings. The default is:
+   `%USERPROFILE%\AppData\LocalLow\Elder Game\Project Gorgon`
+4. Export your characters from Project Gorgon so JSON reports appear in the `Reports` folder.
+5. Click **Refresh exports** in the app. Character rows appear on the Overview and Work Orders pages.
+6. Open **Work Orders** and add the optional work orders you want to track. Hellfreeze work orders are included automatically.
+7. Open **Vendor Routes**, choose categories, set thresholds if needed, and click **Find vendors**.
+
+## Tray behavior
+
+Closing the main window hides the app to the system tray by default. Use the tray icon to restore the window or exit the app. This behavior can be changed in Settings, along with the option to start minimized.
+
+## Updates
+
+### Game data
+
+The app reads the live version from:
+
+`https://client.projectgorgon.com/fileversion.txt`
+
+When the version changes, it downloads the matching data files from:
+
+`https://cdn.projectgorgon.com/v{version}/data/{file}.json`
+
+Old data versions are removed after a successful update. Downloads run in a temporary folder first, so a failed update does not replace the working data set.
+
+### Application
+
+GitHub Releases support is configured in Settings with an owner and repository. The latest release is read from the GitHub Releases API.
+
+For self-updates to work, the release must include a Windows executable asset, preferably named `GorgonNexus.exe`. A `.zip` asset containing `GorgonNexus.exe` also works. The release tag must use semantic versioning such as `v0.1.1`; the app compares that tag against its own version.
+
+After downloading an update, the app stages the executable under `%LOCALAPPDATA%\GorgonNexus\Updates` and uses a small restart script to replace the running executable and relaunch the app.
+
+## Build
+
+```powershell
+dotnet restore GorgonNexus.sln
+dotnet build GorgonNexus.sln
+dotnet test GorgonNexus.sln
+```
+
+## Publish
+
+Framework-dependent single-file build:
+
+```powershell
+dotnet publish src\GorgonNexus.App\GorgonNexus.App.csproj -c Release -r win-x64 --self-contained false -p:PublishSingleFile=true -o publish
+```
+
+Self-contained build that does not require a separate .NET desktop runtime:
+
+```powershell
+dotnet publish src\GorgonNexus.App\GorgonNexus.App.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o publish
+```
+
+The resulting `GorgonNexus.exe` can be uploaded as a GitHub release asset.
+
+## Project layout
+
+- `src/GorgonNexus.Core`: shared API, game models, CDN updates, settings, exports, and app updates.
+- `src/GorgonNexus.WorkOrders`: work-order catalogue, tracking, cooldown history, and alerts.
+- `src/GorgonNexus.VendorRoutes`: sell-category parsing, vendor caps, route matching, and reset calculations.
+- `src/GorgonNexus.App`: WPF shell, dark theme, navigation, tray integration, and view models.
+- `tests/GorgonNexus.Tests`: xUnit coverage for parsing, work-order eligibility, cooldowns, vendor matching, and reset timers.
+
+## Versioning
+
+Versions follow `x.y.z`:
+
+- `x` changes for a massive release.
+- `y` changes for a new feature or major overhaul.
+- `z` changes for minor additions, tweaks, and fixes.
+
+The current release is `0.1.0`.
+
+## Notes and limitations
+
+- Work-order completion dates are not present in character exports, so cooldowns are estimated from when Gorgon Nexus first observed an order as unavailable and the CDN reuse period.
+- Vendor caps and reset timers depend on data present in the exported character report.
+- Storage export support reads the same Reports folder as character exports.
+- The app never injects into or modifies the Project Gorgon client.

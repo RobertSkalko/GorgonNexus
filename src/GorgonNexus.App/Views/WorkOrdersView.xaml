@@ -1,0 +1,256 @@
+<UserControl x:Class="GorgonNexus.App.Views.WorkOrdersView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <UserControl.Resources>
+        <Style x:Key="CharacterListStyle" TargetType="ListBox">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Disabled" />
+            <Setter Property="ItemContainerStyle">
+                <Setter.Value>
+                    <Style TargetType="ListBoxItem">
+                        <Setter Property="Margin" Value="0,0,0,8" />
+                        <Setter Property="Padding" Value="0" />
+                        <Setter Property="Cursor" Value="Hand" />
+                        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                        <Setter Property="Template">
+                            <Setter.Value>
+                                <ControlTemplate TargetType="ListBoxItem">
+                                    <Border x:Name="Root"
+                                            Background="{DynamicResource SurfaceBrush}"
+                                            BorderBrush="{DynamicResource BorderBrush}"
+                                            BorderThickness="1"
+                                            CornerRadius="10"
+                                            Padding="12">
+                                        <ContentPresenter />
+                                    </Border>
+                                    <ControlTemplate.Triggers>
+                                        <Trigger Property="IsMouseOver" Value="True">
+                                            <Setter TargetName="Root" Property="BorderBrush" Value="{DynamicResource BorderLightBrush}" />
+                                        </Trigger>
+                                        <Trigger Property="IsSelected" Value="True">
+                                            <Setter TargetName="Root" Property="Background" Value="{DynamicResource AccentDimBrush}" />
+                                            <Setter TargetName="Root" Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+                                        </Trigger>
+                                    </ControlTemplate.Triggers>
+                                </ControlTemplate>
+                            </Setter.Value>
+                        </Setter>
+                    </Style>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </UserControl.Resources>
+
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <Border Style="{StaticResource PanelBorderStyle}" Padding="14,10" Margin="0,0,0,12">
+            <Grid>
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <TextBlock Text="{Binding TrackedCountText}"
+                               Style="{StaticResource PanelTitleStyle}"
+                               VerticalAlignment="Center" />
+                    <TextBlock Text="Hellfreeze work orders are always tracked"
+                               Style="{StaticResource CaptionTextStyle}"
+                               Margin="12,0,0,0"
+                               VerticalAlignment="Center" />
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                    <Button Content="Add work orders"
+                            Style="{StaticResource PrimaryButtonStyle}"
+                            Command="{Binding OpenPickerCommand}" />
+                    <Button Content="Remove"
+                            Style="{StaticResource SecondaryButtonStyle}"
+                            Margin="8,0,0,0"
+                            Command="{Binding RemoveCommand}" />
+                    <Button Content="Clear optional"
+                            Style="{StaticResource SubtleButtonStyle}"
+                            Margin="4,0,0,0"
+                            Command="{Binding ClearCommand}" />
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <Grid Grid.Row="1">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="300" />
+                <ColumnDefinition Width="*" />
+            </Grid.ColumnDefinitions>
+
+            <Border Grid.Column="0" Style="{StaticResource PanelBorderStyle}" Padding="12" Margin="0,0,12,0">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                    </Grid.RowDefinitions>
+                    <TextBlock Text="CHARACTERS"
+                               Style="{StaticResource CaptionTextStyle}"
+                               Margin="4,2,0,10" />
+                    <ListBox Grid.Row="1"
+                             ItemsSource="{Binding Characters}"
+                             SelectedItem="{Binding SelectedCharacter, Mode=TwoWay}"
+                             Style="{StaticResource CharacterListStyle}">
+                        <ListBox.ItemTemplate>
+                            <DataTemplate>
+                                <StackPanel>
+                                    <Grid>
+                                        <TextBlock Text="{Binding DisplayName}"
+                                                   FontSize="13"
+                                                   FontWeight="SemiBold"
+                                                   TextTrimming="CharacterEllipsis"
+                                                   Foreground="{DynamicResource TextPrimaryBrush}" />
+                                        <Border HorizontalAlignment="Right"
+                                                Style="{StaticResource PillBorderStyle}"
+                                                Background="#20352A"
+                                                BorderBrush="{DynamicResource GreenBrush}"
+                                                Visibility="{Binding IsReady, Converter={StaticResource BooleanToVisibilityConverter}}">
+                                            <TextBlock Text="READY"
+                                                       FontSize="10"
+                                                       FontWeight="Bold"
+                                                       Foreground="{DynamicResource GreenBrush}" />
+                                        </Border>
+                                    </Grid>
+                                    <TextBlock Text="{Binding Summary}"
+                                               Margin="0,6,0,0"
+                                               FontSize="11"
+                                               TextWrapping="Wrap"
+                                               Foreground="{DynamicResource TextSecondaryBrush}" />
+                                    <Grid Margin="0,8,0,0">
+                                        <TextBlock Text="{Binding AreaName}"
+                                                   FontSize="10"
+                                                   Foreground="{DynamicResource TextMutedBrush}"
+                                                   TextTrimming="CharacterEllipsis" />
+                                        <TextBlock Text="{Binding ReadyText}"
+                                                   HorizontalAlignment="Right"
+                                                   FontSize="10"
+                                                   FontWeight="SemiBold"
+                                                   Foreground="{DynamicResource TextMutedBrush}" />
+                                    </Grid>
+                                    <TextBlock Text="{Binding LastExport}"
+                                               Margin="0,3,0,0"
+                                               Style="{StaticResource CaptionTextStyle}" />
+                                </StackPanel>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+                </Grid>
+            </Border>
+
+            <Grid Grid.Column="1">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+
+                <Border Style="{StaticResource PanelBorderStyle}" Padding="14,10" Margin="0,0,0,10">
+                    <Grid>
+                        <StackPanel>
+                            <TextBlock Text="{Binding SelectedCharacter.DisplayName}"
+                                       FontSize="14"
+                                       FontWeight="SemiBold"
+                                       Foreground="{DynamicResource TextPrimaryBrush}" />
+                            <TextBlock Text="{Binding SelectedSummary}"
+                                       Margin="0,3,0,0"
+                                       Style="{StaticResource MutedTextStyle}" />
+                        </StackPanel>
+                        <Border HorizontalAlignment="Right"
+                                VerticalAlignment="Center"
+                                Style="{StaticResource PillBorderStyle}">
+                            <TextBlock Text="{Binding StatusMessage}"
+                                       FontSize="11"
+                                       Foreground="{DynamicResource TextMutedBrush}"
+                                       TextTrimming="CharacterEllipsis"
+                                       MaxWidth="320" />
+                        </Border>
+                    </Grid>
+                </Border>
+
+                <Border Grid.Row="1" Style="{StaticResource PanelBorderStyle}" Padding="0">
+                    <DataGrid ItemsSource="{Binding Orders}"
+                              SelectedItem="{Binding SelectedOrder, Mode=TwoWay}"
+                              AutoGenerateColumns="False"
+                              CanUserAddRows="False"
+                              CanUserDeleteRows="False"
+                              CanUserReorderColumns="True"
+                              CanUserResizeRows="False"
+                              IsReadOnly="True"
+                              HeadersVisibility="Column"
+                              SelectionMode="Single"
+                              Style="{StaticResource DataGridStyle}"
+                              BorderThickness="0"
+                              MinHeight="200">
+                        <DataGrid.Columns>
+                            <DataGridTemplateColumn Header="Status" Width="108">
+                                <DataGridTemplateColumn.CellTemplate>
+                                    <DataTemplate>
+                                        <Border Style="{StaticResource PillBorderStyle}"
+                                                HorizontalAlignment="Left"
+                                                BorderBrush="{Binding Availability, Converter={StaticResource WorkOrderAvailabilityBrushConverter}}">
+                                            <TextBlock Text="{Binding Availability, Converter={StaticResource WorkOrderAvailabilityTextConverter}}"
+                                                       FontSize="10"
+                                                       FontWeight="Bold"
+                                                       Foreground="{Binding Availability, Converter={StaticResource WorkOrderAvailabilityBrushConverter}}" />
+                                        </Border>
+                                    </DataTemplate>
+                                </DataGridTemplateColumn.CellTemplate>
+                            </DataGridTemplateColumn>
+                            <DataGridTextColumn Header="Work order" Binding="{Binding Name}" Width="*" />
+                            <DataGridTextColumn Header="Skill" Binding="{Binding CraftSkill}" Width="100" />
+                            <DataGridTextColumn Header="Industry" Binding="{Binding IndustryLevel}" Width="72" />
+                            <DataGridTextColumn Header="Item" Binding="{Binding ItemName}" Width="170" />
+                            <DataGridTextColumn Header="Qty" Binding="{Binding Quantity}" Width="48" />
+                            <DataGridTextColumn Header="Board" Binding="{Binding Board}" Width="130" />
+                            <DataGridTextColumn Header="Reward" Binding="{Binding GoldReward, Converter={StaticResource MoneyConverter}}" Width="86" />
+                            <DataGridTextColumn Header="XP" Binding="{Binding IndustryXp}" Width="64" />
+                            <DataGridTextColumn Header="Detail" Binding="{Binding Reason}" Width="1.4*" />
+                        </DataGrid.Columns>
+                    </DataGrid>
+                </Border>
+
+                <Expander Grid.Row="2"
+                          Margin="0,10,0,0"
+                          IsExpanded="True"
+                          Foreground="{DynamicResource TextSecondaryBrush}">
+                    <Expander.Header>
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Text="Items to prepare"
+                                       FontSize="12"
+                                       FontWeight="SemiBold"
+                                       Foreground="{DynamicResource TextPrimaryBrush}" />
+                            <TextBlock Text="{Binding ItemNeeds.Count, StringFormat= · {0} items}"
+                                       FontSize="11"
+                                       Foreground="{DynamicResource TextMutedBrush}" />
+                        </StackPanel>
+                    </Expander.Header>
+                    <Border Style="{StaticResource PanelBorderStyle}" Padding="0" Margin="0,8,0,0">
+                        <DataGrid ItemsSource="{Binding ItemNeeds}"
+                                  AutoGenerateColumns="False"
+                                  CanUserAddRows="False"
+                                  CanUserDeleteRows="False"
+                                  CanUserResizeRows="False"
+                                  IsReadOnly="True"
+                                  HeadersVisibility="Column"
+                                  SelectionMode="Single"
+                                  Style="{StaticResource DataGridStyle}"
+                                  BorderThickness="0"
+                                  MaxHeight="230">
+                            <DataGrid.Columns>
+                                <DataGridTextColumn Header="Item" Binding="{Binding ItemName}" Width="*" />
+                                <DataGridTextColumn Header="Total qty" Binding="{Binding Quantity}" Width="90" />
+                                <DataGridTextColumn Header="Orders" Binding="{Binding WorkOrderCount}" Width="80" />
+                                <DataGridTextColumn Header="Industry range" Binding="{Binding MinIndustryLevel, StringFormat={}{0}+}" Width="110" />
+                                <DataGridTextColumn Header="Skills" Binding="{Binding CraftSkills, Converter={StaticResource ListJoinConverter}}" Width="180" />
+                                <DataGridTextColumn Header="Boards" Binding="{Binding BoardNames, Converter={StaticResource ListJoinConverter}}" Width="1.2*" />
+                            </DataGrid.Columns>
+                        </DataGrid>
+                    </Border>
+                </Expander>
+            </Grid>
+        </Grid>
+    </Grid>
+</UserControl>

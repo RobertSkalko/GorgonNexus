@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net9.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <UseWindowsForms>true</UseWindowsForms>
+    <RootNamespace>GorgonNexus.App</RootNamespace>
+    <AssemblyName>GorgonNexus</AssemblyName>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <PublishSingleFile>true</PublishSingleFile>
+    <SelfContained>false</SelfContained>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\GorgonNexus.Core\GorgonNexus.Core.csproj" />
+    <ProjectReference Include="..\GorgonNexus.WorkOrders\GorgonNexus.WorkOrders.csproj" />
+    <ProjectReference Include="..\GorgonNexus.VendorRoutes\GorgonNexus.VendorRoutes.csproj" />
+  </ItemGroup>
+</Project>
