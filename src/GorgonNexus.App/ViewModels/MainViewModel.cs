@@ -95,6 +95,7 @@ public sealed class MainViewModel : ObservableObject
                 return;
             }
 
+            IsNotificationOpen = false;
             CurrentPage = value.Key switch
             {
                 "WorkOrders" => WorkOrders,
@@ -179,7 +180,6 @@ public sealed class MainViewModel : ObservableObject
     }
 
     public bool HasAlerts => Alerts.Count > 0;
-    public string LatestAlertMessage => Alerts.FirstOrDefault()?.Message ?? string.Empty;
     public string AlertCountText => $"{Alerts.Count} alert{(Alerts.Count == 1 ? string.Empty : "s")}";
     public string AlertBadgeText => Alerts.Count > 9 ? "9+" : Alerts.Count.ToString();
 
@@ -333,10 +333,10 @@ public sealed class MainViewModel : ObservableObject
         CharacterCountText = _host.CharacterCountText;
         ReadyWorkOrderCharacters = _host.WorkOrderEvaluation?.CharactersReady ?? 0;
 
-        WorkOrders.Update(_host.WorkOrderEvaluation, Alerts);
+        WorkOrders.Update(_host.WorkOrderEvaluation);
         VendorRoutes.RefreshFromHost();
         FullyResetCharacters = VendorRoutes.FullyResetCharacters;
-        Overview.Update(_host, _host.WorkOrderEvaluation, VendorRoutes.Result, Alerts);
+        Overview.Update(_host, _host.WorkOrderEvaluation, VendorRoutes.Result);
         Data.UpdateFromHost();
 
         NavItems.First(item => item.Key == "WorkOrders").Badge = ReadyWorkOrderCharacters;
@@ -382,8 +382,8 @@ public sealed class MainViewModel : ObservableObject
         }
 
         NotifyAlertProperties();
-        WorkOrders.Update(_host.WorkOrderEvaluation, Alerts);
-        Overview.Update(_host, _host.WorkOrderEvaluation, VendorRoutes.Result, Alerts);
+        WorkOrders.Update(_host.WorkOrderEvaluation);
+        Overview.Update(_host, _host.WorkOrderEvaluation, VendorRoutes.Result);
         StatusText = alert.Message;
     }
 
@@ -392,14 +392,13 @@ public sealed class MainViewModel : ObservableObject
         IsNotificationOpen = false;
         Alerts.Clear();
         NotifyAlertProperties();
-        WorkOrders.Update(_host.WorkOrderEvaluation, Alerts);
-        Overview.Update(_host, _host.WorkOrderEvaluation, VendorRoutes.Result, Alerts);
+        WorkOrders.Update(_host.WorkOrderEvaluation);
+        Overview.Update(_host, _host.WorkOrderEvaluation, VendorRoutes.Result);
     }
 
     private void NotifyAlertProperties()
     {
         OnPropertyChanged(nameof(HasAlerts));
-        OnPropertyChanged(nameof(LatestAlertMessage));
         OnPropertyChanged(nameof(AlertCountText));
         OnPropertyChanged(nameof(AlertBadgeText));
     }

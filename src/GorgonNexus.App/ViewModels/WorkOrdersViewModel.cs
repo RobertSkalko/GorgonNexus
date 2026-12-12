@@ -23,13 +23,11 @@ public sealed class WorkOrdersViewModel : ObservableObject
         OpenPickerCommand = new RelayCommand(() => PickerRequested?.Invoke(this, EventArgs.Empty));
         RemoveCommand = new AsyncRelayCommand(RemoveSelectedAsync, () => SelectedOrder?.CanRemove == true);
         ClearCommand = new AsyncRelayCommand(ClearTrackedAsync, () => HasRemovableOrders);
-        DismissAlertsCommand = new RelayCommand(() => Alerts.Clear());
     }
 
     public ObservableCollection<WorkOrderCharacterRow> Characters { get; } = new();
     public ObservableCollection<WorkOrderRow> Orders { get; } = new();
     public ObservableCollection<WorkOrderItemNeed> ItemNeeds { get; } = new();
-    public ObservableCollection<WorkOrderAlert> Alerts { get; } = new();
 
     public WorkOrderCharacterRow? SelectedCharacter
     {
@@ -67,17 +65,15 @@ public sealed class WorkOrdersViewModel : ObservableObject
     public bool HasCharacters => Characters.Count > 0;
     public bool HasOrders => Orders.Count > 0;
     public bool HasItemNeeds => ItemNeeds.Count > 0;
-    public bool HasAlerts => Alerts.Count > 0;
     public bool HasRemovableOrders => Orders.Any(order => order.CanRemove);
 
     public ICommand OpenPickerCommand { get; }
     public ICommand RemoveCommand { get; }
     public ICommand ClearCommand { get; }
-    public ICommand DismissAlertsCommand { get; }
 
     public event EventHandler? PickerRequested;
 
-    public void Update(WorkOrderEvaluation? evaluation, IEnumerable<WorkOrderAlert> alerts)
+    public void Update(WorkOrderEvaluation? evaluation)
     {
         _evaluation = evaluation;
         var previous = SelectedCharacter?.Identity;
@@ -97,14 +93,6 @@ public sealed class WorkOrdersViewModel : ObservableObject
         _selectedCharacter = selected;
         OnPropertyChanged(nameof(SelectedCharacter));
         OnPropertyChanged(nameof(HasCharacters));
-
-        Alerts.Clear();
-        foreach (var alert in alerts)
-        {
-            Alerts.Add(alert);
-        }
-
-        OnPropertyChanged(nameof(HasAlerts));
 
         var tracked = evaluation?.TrackedDefinitions ??
                       _host.WorkOrderTracker?.TrackedDefinitions(_host.SettingsService.Settings.TrackedWorkOrders) ??

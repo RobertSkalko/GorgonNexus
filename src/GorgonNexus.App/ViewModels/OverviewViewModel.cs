@@ -25,11 +25,9 @@ public sealed class OverviewViewModel : ObservableObject
         _host = host;
         OpenReportsCommand = new RelayCommand(() => OpenFolder(_host.ReportsFolder));
         OpenGameDataCommand = new RelayCommand(() => OpenFolder(_host.GameData?.DataDirectory ?? string.Empty));
-        DismissAlertsCommand = new RelayCommand(() => Alerts.Clear());
     }
 
     public ObservableCollection<OverviewCharacterRow> Characters { get; } = new();
-    public ObservableCollection<WorkOrderAlert> Alerts { get; } = new();
 
     public string DataVersion
     {
@@ -79,17 +77,13 @@ public sealed class OverviewViewModel : ObservableObject
         set => SetProperty(ref _isDataMissing, value);
     }
 
-    public bool HasAlerts => Alerts.Count > 0;
-
     public ICommand OpenReportsCommand { get; }
     public ICommand OpenGameDataCommand { get; }
-    public ICommand DismissAlertsCommand { get; }
 
     public void Update(
         AppHost host,
         WorkOrderEvaluation? workOrders,
-        VendorRouteResult? vendorRoutes,
-        IEnumerable<WorkOrderAlert> alerts)
+        VendorRouteResult? vendorRoutes)
     {
         DataVersion = host.GameData is null ? "No game data" : $"v{host.GameData.Version}";
         DataPath = host.GameData?.DataDirectory ?? "Not downloaded";
@@ -109,14 +103,6 @@ public sealed class OverviewViewModel : ObservableObject
         VendorResetText = reset == 0
             ? "No characters fully reset"
             : $"{reset} character{(reset == 1 ? string.Empty : "s")} fully reset";
-
-        Alerts.Clear();
-        foreach (var alert in alerts)
-        {
-            Alerts.Add(alert);
-        }
-
-        OnPropertyChanged(nameof(HasAlerts));
 
         Characters.Clear();
         var workOrderByCharacter = workOrders?.Characters

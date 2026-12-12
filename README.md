@@ -129,7 +129,7 @@ Versions follow `x.y.z`:
 - `y` changes for a new feature or major overhaul.
 - `z` changes for minor additions, tweaks, and fixes.
 
-The current release is `0.1.1`.
+The current release is `0.1.2`.
 
 ## Notes and limitations
 
