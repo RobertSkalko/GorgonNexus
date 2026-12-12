@@ -21,6 +21,7 @@ public sealed class MainViewModel : ObservableObject
     private string _characterCountText = "0 characters";
     private int _readyWorkOrderCharacters;
     private int _fullyResetCharacters;
+    private bool _isNotificationOpen;
 
     public MainViewModel(AppHost host)
     {
@@ -60,7 +61,11 @@ public sealed class MainViewModel : ObservableObject
         UpdateGameDataCommand = new AsyncRelayCommand(UpdateGameDataAsync);
         CheckAppUpdateCommand = new AsyncRelayCommand(() => CheckAppUpdateAsync(false));
         DismissAlertsCommand = new RelayCommand(DismissAlerts);
-        ShowWorkOrdersCommand = new RelayCommand(() => SelectedNav = NavItems.First(item => item.Key == "WorkOrders"));
+        ShowWorkOrdersCommand = new RelayCommand(() =>
+        {
+            IsNotificationOpen = false;
+            SelectedNav = NavItems.First(item => item.Key == "WorkOrders");
+        });
         ShowVendorRoutesCommand = new RelayCommand(() => SelectedNav = NavItems.First(item => item.Key == "VendorRoutes"));
         ExitCommand = new RelayCommand(() => ExitRequested?.Invoke(this, EventArgs.Empty));
 
@@ -167,9 +172,16 @@ public sealed class MainViewModel : ObservableObject
     public string OverviewSummary =>
         $"{ReadyWorkOrderCharacters} work-order ready · {FullyResetCharacters} vendor-ready characters";
 
+    public bool IsNotificationOpen
+    {
+        get => _isNotificationOpen;
+        set => SetProperty(ref _isNotificationOpen, value);
+    }
+
     public bool HasAlerts => Alerts.Count > 0;
     public string LatestAlertMessage => Alerts.FirstOrDefault()?.Message ?? string.Empty;
     public string AlertCountText => $"{Alerts.Count} alert{(Alerts.Count == 1 ? string.Empty : "s")}";
+    public string AlertBadgeText => Alerts.Count > 9 ? "9+" : Alerts.Count.ToString();
 
     public ICommand RefreshCommand { get; }
     public ICommand UpdateGameDataCommand { get; }
@@ -377,6 +389,7 @@ public sealed class MainViewModel : ObservableObject
 
     private void DismissAlerts()
     {
+        IsNotificationOpen = false;
         Alerts.Clear();
         NotifyAlertProperties();
         WorkOrders.Update(_host.WorkOrderEvaluation, Alerts);
@@ -388,6 +401,7 @@ public sealed class MainViewModel : ObservableObject
         OnPropertyChanged(nameof(HasAlerts));
         OnPropertyChanged(nameof(LatestAlertMessage));
         OnPropertyChanged(nameof(AlertCountText));
+        OnPropertyChanged(nameof(AlertBadgeText));
     }
 
     private void OnHostStateChanged(object? sender, EventArgs e)

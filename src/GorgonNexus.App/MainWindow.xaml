@@ -15,7 +15,9 @@
         <WindowChrome CaptionHeight="46" ResizeBorderThickness="6" GlassFrameThickness="0" CornerRadius="0" />
     </WindowChrome.WindowChrome>
 
-    <Border BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1">
+    <Border x:Name="WindowBorder"
+            BorderBrush="{DynamicResource BorderBrush}"
+            BorderThickness="1">
         <Grid>
             <Grid.RowDefinitions>
                 <RowDefinition Height="46" />
@@ -81,14 +83,21 @@
                         <Button Content="&#xE921;"
                                 Style="{StaticResource TitleBarButtonStyle}"
                                 ToolTip="Minimize"
+                                AutomationProperties.Name="Minimize"
+                                WindowChrome.IsHitTestVisibleInChrome="True"
                                 Click="Minimize_Click" />
-                        <Button Content="&#xE922;"
+                        <Button x:Name="MaximizeButton"
+                                Content="&#xE922;"
                                 Style="{StaticResource TitleBarButtonStyle}"
                                 ToolTip="Maximize"
+                                AutomationProperties.Name="Maximize"
+                                WindowChrome.IsHitTestVisibleInChrome="True"
                                 Click="Maximize_Click" />
                         <Button Content="&#xE711;"
                                 Style="{StaticResource TitleBarButtonStyle}"
                                 ToolTip="Close to tray"
+                                AutomationProperties.Name="Close to tray"
+                                WindowChrome.IsHitTestVisibleInChrome="True"
                                 Click="Close_Click" />
                     </StackPanel>
                 </Grid>
@@ -160,12 +169,18 @@
                             <Button Content="Refresh exports"
                                     Style="{StaticResource SubtleButtonStyle}"
                                     HorizontalAlignment="Stretch"
+                                    ToolTip="Manual refresh. New report files are also detected automatically."
                                     Command="{Binding RefreshCommand}" />
                             <Button Content="Update game data"
                                     Style="{StaticResource SubtleButtonStyle}"
                                     HorizontalAlignment="Stretch"
                                     Margin="0,2,0,0"
+                                    ToolTip="Manual refresh. Game data is also checked automatically."
                                     Command="{Binding UpdateGameDataCommand}" />
+                            <TextBlock Text="Exports and game data refresh automatically."
+                                       Margin="4,8,4,0"
+                                       TextWrapping="Wrap"
+                                       Style="{StaticResource CaptionTextStyle}" />
                             <Border Height="1"
                                     Background="{DynamicResource BorderBrush}"
                                     Margin="4,10" />
@@ -180,7 +195,6 @@
 
                 <Grid Grid.Column="1">
                     <Grid.RowDefinitions>
-                        <RowDefinition Height="Auto" />
                         <RowDefinition Height="Auto" />
                         <RowDefinition Height="*" />
                     </Grid.RowDefinitions>
@@ -199,59 +213,139 @@
                                        Style="{StaticResource MutedTextStyle}" />
                         </StackPanel>
                         <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-                            <Button Content="{Binding AlertCountText}"
-                                    Style="{StaticResource SecondaryButtonStyle}"
-                                    Command="{Binding ShowWorkOrdersCommand}"
-                                    Visibility="{Binding HasAlerts, Converter={StaticResource BooleanToVisibilityConverter}}"
-                                    Margin="0,0,8,0" />
+                            <Grid Margin="0,0,8,0">
+                                <ToggleButton x:Name="NotificationButton"
+                                              Style="{StaticResource NotificationButtonStyle}"
+                                              Tag="{Binding HasAlerts}"
+                                              IsChecked="{Binding IsNotificationOpen, Mode=TwoWay}"
+                                              ToolTip="Notifications"
+                                              AutomationProperties.Name="Notifications">
+                                    <Grid Width="24" Height="24">
+                                        <TextBlock Text="&#xE7BA;"
+                                                   FontFamily="{DynamicResource AppIconFont}"
+                                                   FontSize="15"
+                                                   HorizontalAlignment="Center"
+                                                   VerticalAlignment="Center" />
+                                        <Border Width="15"
+                                                Height="15"
+                                                HorizontalAlignment="Right"
+                                                VerticalAlignment="Top"
+                                                Background="{DynamicResource AccentBrush}"
+                                                BorderBrush="{DynamicResource SurfaceBrush}"
+                                                BorderThickness="1"
+                                                CornerRadius="7.5"
+                                                Visibility="{Binding HasAlerts, Converter={StaticResource BooleanToVisibilityConverter}}">
+                                            <TextBlock Text="{Binding AlertBadgeText}"
+                                                       FontSize="8"
+                                                       FontWeight="Bold"
+                                                       Foreground="#17130B"
+                                                       HorizontalAlignment="Center"
+                                                       VerticalAlignment="Center" />
+                                        </Border>
+                                    </Grid>
+                                </ToggleButton>
+                                <Popup x:Name="NotificationPopup"
+                                       Placement="Bottom"
+                                       PlacementTarget="{Binding ElementName=NotificationButton}"
+                                       HorizontalOffset="-318"
+                                       VerticalOffset="6"
+                                       IsOpen="{Binding IsNotificationOpen, Mode=TwoWay}"
+                                       StaysOpen="True"
+                                       AllowsTransparency="True"
+                                       PopupAnimation="Fade"
+                                       DataContext="{Binding PlacementTarget.DataContext, RelativeSource={RelativeSource Self}}">
+                                    <Border Width="360"
+                                            Background="{DynamicResource SurfaceBrush}"
+                                            BorderBrush="{DynamicResource BorderBrush}"
+                                            BorderThickness="1"
+                                            CornerRadius="10">
+                                        <Grid>
+                                            <Grid.RowDefinitions>
+                                                <RowDefinition Height="Auto" />
+                                                <RowDefinition Height="Auto" />
+                                                <RowDefinition Height="Auto" />
+                                                <RowDefinition Height="Auto" />
+                                            </Grid.RowDefinitions>
+                                            <Grid Margin="16,13,16,11">
+                                                <TextBlock Text="Notifications"
+                                                           FontSize="15"
+                                                           FontWeight="SemiBold"
+                                                           Foreground="{DynamicResource TextPrimaryBrush}" />
+                                                <TextBlock Text="{Binding AlertCountText}"
+                                                           HorizontalAlignment="Right"
+                                                           VerticalAlignment="Center"
+                                                           Style="{StaticResource CaptionTextStyle}" />
+                                            </Grid>
+                                            <Border Grid.Row="1"
+                                                    Height="1"
+                                                    Background="{DynamicResource BorderBrush}" />
+                                            <ScrollViewer Grid.Row="2"
+                                                          MaxHeight="320"
+                                                          Padding="12,10"
+                                                          VerticalScrollBarVisibility="Auto">
+                                                <Grid>
+                                                    <TextBlock Text="No notifications right now."
+                                                               Margin="4,8,4,8"
+                                                               FontSize="12"
+                                                               Foreground="{DynamicResource TextMutedBrush}"
+                                                               Visibility="{Binding HasAlerts, Converter={StaticResource InverseBooleanToVisibilityConverter}}" />
+                                                    <ItemsControl ItemsSource="{Binding Alerts}"
+                                                                  Visibility="{Binding HasAlerts, Converter={StaticResource BooleanToVisibilityConverter}}">
+                                                        <ItemsControl.ItemTemplate>
+                                                            <DataTemplate>
+                                                                <Border Background="{DynamicResource SurfaceInsetBrush}"
+                                                                        BorderBrush="{DynamicResource BorderBrush}"
+                                                                        BorderThickness="1"
+                                                                        CornerRadius="8"
+                                                                        Padding="12"
+                                                                        Margin="0,0,0,8">
+                                                                    <StackPanel>
+                                                                        <TextBlock Text="{Binding Message}"
+                                                                                   FontSize="12"
+                                                                                   TextWrapping="Wrap"
+                                                                                   Foreground="{DynamicResource TextPrimaryBrush}" />
+                                                                        <TextBlock Text="{Binding DetectedAt, StringFormat={}{0:g}}"
+                                                                                   Margin="0,6,0,0"
+                                                                                   Style="{StaticResource CaptionTextStyle}" />
+                                                                    </StackPanel>
+                                                                </Border>
+                                                            </DataTemplate>
+                                                        </ItemsControl.ItemTemplate>
+                                                    </ItemsControl>
+                                                </Grid>
+                                            </ScrollViewer>
+                                            <Border Grid.Row="3"
+                                                    Background="{DynamicResource SurfaceInsetBrush}"
+                                                    BorderBrush="{DynamicResource BorderBrush}"
+                                                    BorderThickness="0,1,0,0"
+                                                    Padding="12,10">
+                                                <Grid>
+                                                    <Button Content="Open Work Orders"
+                                                            Style="{StaticResource SecondaryButtonStyle}"
+                                                            HorizontalAlignment="Left"
+                                                            Command="{Binding ShowWorkOrdersCommand}" />
+                                                    <Button Content="Dismiss all"
+                                                            Style="{StaticResource SubtleButtonStyle}"
+                                                            HorizontalAlignment="Right"
+                                                            Command="{Binding DismissAlertsCommand}" />
+                                                </Grid>
+                                            </Border>
+                                        </Grid>
+                                    </Border>
+                                </Popup>
+                            </Grid>
                             <Button Content="Check app update"
                                     Style="{StaticResource SecondaryButtonStyle}"
                                     Command="{Binding CheckAppUpdateCommand}"
                                     Margin="0,0,8,0" />
                             <Button Content="Refresh"
                                     Style="{StaticResource PrimaryButtonStyle}"
+                                    ToolTip="Manual refresh. Automatic checks continue in the background."
                                     Command="{Binding RefreshCommand}" />
                         </StackPanel>
                     </Grid>
 
-                    <Border Grid.Row="1"
-                            Margin="26,0,26,12"
-                            Background="{DynamicResource AccentDimBrush}"
-                            BorderBrush="{DynamicResource AccentBrush}"
-                            BorderThickness="1"
-                            CornerRadius="9"
-                            Padding="14,10"
-                            Visibility="{Binding HasAlerts, Converter={StaticResource BooleanToVisibilityConverter}}">
-                        <Grid>
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="Auto" />
-                                <ColumnDefinition Width="*" />
-                                <ColumnDefinition Width="Auto" />
-                            </Grid.ColumnDefinitions>
-                            <TextBlock Text="&#xE7BA;"
-                                       FontFamily="{DynamicResource AppIconFont}"
-                                       FontSize="16"
-                                       Foreground="{DynamicResource AccentBrush}"
-                                       VerticalAlignment="Center" />
-                            <StackPanel Grid.Column="1" Margin="12,0,12,0" VerticalAlignment="Center">
-                                <TextBlock Text="{Binding LatestAlertMessage}"
-                                           FontSize="12"
-                                           FontWeight="SemiBold"
-                                           Foreground="{DynamicResource TextPrimaryBrush}"
-                                           TextTrimming="CharacterEllipsis" />
-                                <TextBlock Text="All eligible tracked work orders are available. Open Work Orders for details."
-                                           Style="{StaticResource CaptionTextStyle}"
-                                           Margin="0,2,0,0" />
-                            </StackPanel>
-                            <Button Grid.Column="2"
-                                    Content="Dismiss"
-                                    Style="{StaticResource SubtleButtonStyle}"
-                                    Command="{Binding DismissAlertsCommand}"
-                                    VerticalAlignment="Center" />
-                        </Grid>
-                    </Border>
-
-                    <ContentControl Grid.Row="2"
+                    <ContentControl Grid.Row="1"
                                     Margin="26,0,26,20"
                                     Content="{Binding CurrentPage}" />
                 </Grid>

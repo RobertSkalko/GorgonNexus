@@ -1,15 +1,21 @@
 using System.ComponentModel;
+using System.Runtime.InteropServices;
 using System.Windows;
+using System.Windows.Automation;
 using System.Windows.Input;
+using System.Windows.Interop;
+using System.Windows.Media;
 using GorgonNexus.App.Services;
 using GorgonNexus.App.ViewModels;
 using GorgonNexus.App.Views;
-using GorgonNexus.WorkOrders.Models;
 
 namespace GorgonNexus.App;
 
 public partial class MainWindow : Window
 {
+    private const int WmGetMinMaxInfo = 0x0024;
+    private const int MonitorDefaultToNearest = 0x00000002;
+
     private readonly AppHost _host;
     private readonly MainViewModel _viewModel;
     private readonly TrayService _tray;
@@ -30,9 +36,12 @@ public partial class MainWindow : Window
 
         _viewModel.ExitRequested += (_, _) => ExitApplication();
         _viewModel.WorkOrders.PickerRequested += OnWorkOrderPickerRequested;
-        _host.WorkOrderAlertRaised += OnWorkOrderAlertRaised;
         Closing += OnClosing;
         Loaded += OnLoaded;
+        SourceInitialized += OnSourceInitialized;
+        StateChanged += OnStateChanged;
+        PreviewMouseDown += OnWindowPreviewMouseDown;
+        Deactivated += OnWindowDeactivated;
     }
 
     private void OnLoaded(object sender, RoutedEventArgs e)
@@ -44,6 +53,94 @@ public partial class MainWindow : Window
             Hide();
         }
     }
+
+    private void OnSourceInitialized(object? sender, EventArgs e)
+    {
+        var handle = new WindowInteropHelper(this).Handle;
+        HwndSource.FromHwnd(handle)?.AddHook(WindowProc);
+    }
+
+    private void OnStateChanged(object? sender, EventArgs e)
+    {
+        var maximized = WindowState == WindowState.Maximized;
+        MaximizeButton.Content = maximized ? "\uE923" : "\uE922";
+        MaximizeButton.ToolTip = maximized ? "Restore" : "Maximize";
+        AutomationProperties.SetName(MaximizeButton, maximized ? "Restore" : "Maximize");
+        WindowBorder.BorderThickness = maximized ? new Thickness(0) : new Thickness(1);
+    }
+
+    private void OnWindowPreviewMouseDown(object sender, MouseButtonEventArgs e)
+    {
+        if (!_viewModel.IsNotificationOpen)
+        {
+            return;
+        }
+
+        if (e.OriginalSource is DependencyObject source && IsInside(source, NotificationButton))
+        {
+            return;
+        }
+
+        _viewModel.IsNotificationOpen = false;
+    }
+
+    private void OnWindowDeactivated(object? sender, EventArgs e)
+    {
+        _viewModel.IsNotificationOpen = false;
+    }
+
+    private IntPtr WindowProc(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
+    {
+        if (msg == WmGetMinMaxInfo)
+        {
+            ApplyMaximizeBounds(hwnd, lParam);
+            handled = true;
+        }
+
+        return IntPtr.Zero;
+    }
+
+    private static void ApplyMaximizeBounds(IntPtr hwnd, IntPtr lParam)
+    {
+        var monitor = MonitorFromWindow(hwnd, MonitorDefaultToNearest);
+        if (monitor == IntPtr.Zero)
+        {
+            return;
+        }
+
+        var info = new MonitorInfo
+        {
+            cbSize = Marshal.SizeOf<MonitorInfo>()
+        };
+
+        if (!GetMonitorInfo(monitor, ref info))
+        {
+            return;
+        }
+
+        var bounds = Marshal.PtrToStructure<MinMaxInfo>(lParam);
+        bounds.ptMaxPosition.X = info.rcWork.Left - info.rcMonitor.Left;
+        bounds.ptMaxPosition.Y = info.rcWork.Top - info.rcMonitor.Top;
+        bounds.ptMaxSize.X = info.rcWork.Right - info.rcWork.Left;
+        bounds.ptMaxSize.Y = info.rcWork.Bottom - info.rcWork.Top;
+        Marshal.StructureToPtr(bounds, lParam, true);
+    }
+
+    private static bool IsInside(DependencyObject source, DependencyObject target)
+    {
+        for (var current = source; current is not null; current = GetParent(current))
+        {
+            if (ReferenceEquals(current, target))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private static DependencyObject? GetParent(DependencyObject value) =>
+        value is Visual ? VisualTreeHelper.GetParent(value) : LogicalTreeHelper.GetParent(value);
 
     private void OnWorkOrderPickerRequested(object? sender, EventArgs e)
     {
@@ -66,11 +163,6 @@ public partial class MainWindow : Window
         }
     }
 
-    private void OnWorkOrderAlertRaised(object? sender, WorkOrderAlert alert)
-    {
-        _tray.ShowBalloon("Work orders ready", alert.Message);
-    }
-
     private void OnClosing(object? sender, CancelEventArgs e)
     {
         if (_allowClose || !_host.SettingsService.Settings.MinimizeToTray)
@@ -81,9 +173,6 @@ public partial class MainWindow : Window
 
         e.Cancel = true;
         Hide();
-        _tray.ShowBalloon(
-            "Gorgon Nexus is still running",
-            "The tracker keeps monitoring your exports in the system tray.");
     }
 
     private void ShowFromTray()
@@ -127,4 +216,45 @@ public partial class MainWindow : Window
         WindowState = WindowState == WindowState.Maximized
             ? WindowState.Normal
             : WindowState.Maximized;
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct NativePoint
+    {
+        public int X;
+        public int Y;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct NativeRect
+    {
+        public int Left;
+        public int Top;
+        public int Right;
+        public int Bottom;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct MonitorInfo
+    {
+        public int cbSize;
+        public NativeRect rcMonitor;
+        public NativeRect rcWork;
+        public uint dwFlags;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct MinMaxInfo
+    {
+        public NativePoint ptReserved;
+        public NativePoint ptMaxSize;
+        public NativePoint ptMaxPosition;
+        public NativePoint ptMinTrackSize;
+        public NativePoint ptMaxTrackSize;
+    }
+
+    [DllImport("user32.dll")]
+    private static extern IntPtr MonitorFromWindow(IntPtr hwnd, int flags);
+
+    [DllImport("user32.dll", CharSet = CharSet.Auto)]
+    private static extern bool GetMonitorInfo(IntPtr monitor, ref MonitorInfo info);
 }

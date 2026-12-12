@@ -244,7 +244,8 @@ public sealed class GameDataUpdater
             Timeout = TimeSpan.FromMinutes(5)
         };
 
-        client.DefaultRequestHeaders.UserAgent.Add(new ProductInfoHeaderValue("GorgonNexus", "0.1.0"));
+        var version = typeof(GameDataUpdater).Assembly.GetName().Version?.ToString(3) ?? "0.0.0";
+        client.DefaultRequestHeaders.UserAgent.Add(new ProductInfoHeaderValue("GorgonNexus", version));
         return client;
     }
 }

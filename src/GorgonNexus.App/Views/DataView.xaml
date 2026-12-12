@@ -76,6 +76,11 @@
                         </StackPanel>
                     </Grid>
 
+                    <TextBlock Text="Automatic checks run at startup, every five minutes, and when report files change. The buttons above are manual overrides."
+                               Margin="0,10,0,0"
+                               TextWrapping="Wrap"
+                               Style="{StaticResource CaptionTextStyle}" />
+
                     <Grid Margin="0,14,0,0">
                         <Grid.ColumnDefinitions>
                             <ColumnDefinition Width="*" />

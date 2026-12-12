@@ -177,43 +177,6 @@
                                     Command="{Binding OpenReportsCommand}" />
                         </StackPanel>
                     </Border>
-
-                    <Border Style="{StaticResource PanelBorderStyle}"
-                            Padding="18"
-                            Margin="0,14,0,0"
-                            Visibility="{Binding HasAlerts, Converter={StaticResource BooleanToVisibilityConverter}}">
-                        <StackPanel>
-                            <Grid>
-                                <TextBlock Text="Work order alerts" Style="{StaticResource PanelTitleStyle}" />
-                                <Button Content="Clear"
-                                        Style="{StaticResource SubtleButtonStyle}"
-                                        HorizontalAlignment="Right"
-                                        Command="{Binding DismissAlertsCommand}" />
-                            </Grid>
-                            <ItemsControl ItemsSource="{Binding Alerts}" Margin="0,8,0,0">
-                                <ItemsControl.ItemTemplate>
-                                    <DataTemplate>
-                                        <Border Background="{DynamicResource SurfaceInsetBrush}"
-                                                BorderBrush="{DynamicResource BorderBrush}"
-                                                BorderThickness="1"
-                                                CornerRadius="8"
-                                                Padding="12"
-                                                Margin="0,0,0,8">
-                                            <StackPanel>
-                                                <TextBlock Text="{Binding Message}"
-                                                           FontSize="12"
-                                                           TextWrapping="Wrap"
-                                                           Foreground="{DynamicResource TextPrimaryBrush}" />
-                                                <TextBlock Text="{Binding DetectedAt, StringFormat={}{0:g}}"
-                                                           Margin="0,6,0,0"
-                                                           Style="{StaticResource CaptionTextStyle}" />
-                                            </StackPanel>
-                                        </Border>
-                                    </DataTemplate>
-                                </ItemsControl.ItemTemplate>
-                            </ItemsControl>
-                        </StackPanel>
-                    </Border>
                 </StackPanel>
             </Grid>
         </StackPanel>

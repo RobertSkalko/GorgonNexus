@@ -9,11 +9,13 @@ The app is built with C# and WPF on .NET 9, uses a dark interface, runs in the s
 ### Base app
 
 - Downloads and caches the current Project Gorgon CDN data set on first launch.
-- Checks for game data updates automatically and provides a manual update button.
+- Checks for game data updates automatically at startup and every five minutes.
 - Reads character and storage exports from the Project Gorgon `Reports` folder.
+- Refreshes automatically when report files change, with manual refresh buttons as an override.
 - Automatically uses the newest export for each character.
 - Stores settings, game data, work-order history, and staged updates under `%LOCALAPPDATA%\GorgonNexus`.
 - Minimizes to the system tray when the window is closed, by default.
+- Shows alerts only inside the app through a highlighted notification button and notification panel.
 - Supports optional automatic update checks and a manual "Check app update" action.
 - Uses a dark theme designed for low eye strain while keeping status colors readable.
 
@@ -26,7 +28,8 @@ The app is built with C# and WPF on .NET 9, uses a dark interface, runs in the s
 - Estimate work-order cooldowns from the first observed availability plus the CDN reuse period, typically 30 days.
 - Show required items, quantities, boards, rewards, XP, skill, and Industry requirements in one table.
 - Show which characters currently have all eligible tracked work orders available.
-- Raise an in-app alert banner and tray notification when a character has every eligible tracked work order ready.
+- Highlight the in-app notification button when a character has every eligible tracked work order ready.
+- Keep a notification panel with the latest alerts, available from the button in the header.
 
 ### Vendor Routes
 
@@ -61,6 +64,8 @@ The app is built with C# and WPF on .NET 9, uses a dark interface, runs in the s
 ## Tray behavior
 
 Closing the main window hides the app to the system tray by default. Use the tray icon to restore the window or exit the app. This behavior can be changed in Settings, along with the option to start minimized.
+
+Gorgon Nexus does not use Windows toast or tray balloon notifications. Work-order alerts stay inside the app and are surfaced by the highlighted notification button in the header. Click the button to read or dismiss the alerts.
 
 ## Updates
 
@@ -124,7 +129,7 @@ Versions follow `x.y.z`:
 - `y` changes for a new feature or major overhaul.
 - `z` changes for minor additions, tweaks, and fixes.
 
-The current release is `0.1.0`.
+The current release is `0.1.1`.
 
 ## Notes and limitations
 

@@ -263,7 +263,8 @@ public sealed class AppUpdateService
             Timeout = TimeSpan.FromMinutes(5)
         };
 
-        client.DefaultRequestHeaders.UserAgent.Add(new ProductInfoHeaderValue("GorgonNexus", "0.1.0"));
+        var version = typeof(AppUpdateService).Assembly.GetName().Version?.ToString(3) ?? "0.0.0";
+        client.DefaultRequestHeaders.UserAgent.Add(new ProductInfoHeaderValue("GorgonNexus", version));
         client.DefaultRequestHeaders.Accept.Add(new MediaTypeWithQualityHeaderValue("application/vnd.github+json"));
         return client;
     }
