@@ -10,9 +10,11 @@ public sealed class VendorRoutesViewModel : ObservableObject
 {
     private readonly AppHost _host;
     private VendorRouteResult? _result;
+    private VendorCharacterFilterViewModel? _selectedCharacterFilter;
     private int _minimumVendorMoney;
     private string _statusMessage = "Choose what you want to sell, then search.";
     private bool _isSearching;
+    private bool _isRebuildingCharacters;
 
     public VendorRoutesViewModel(AppHost host)
     {
@@ -48,6 +50,7 @@ public sealed class VendorRoutesViewModel : ObservableObject
     }
 
     public ObservableCollection<VendorCategoryFilterViewModel> Categories { get; } = new();
+    public ObservableCollection<VendorCharacterFilterViewModel> CharacterFilters { get; } = new();
     public ObservableCollection<VendorZoneGroup> Zones { get; } = new();
     public ObservableCollection<CharacterVendorResetStatus> ResetStatuses { get; } = new();
 
@@ -71,6 +74,20 @@ public sealed class VendorRoutesViewModel : ObservableObject
         set => SetProperty(ref _minimumVendorMoney, Math.Max(0, value));
     }
 
+    public VendorCharacterFilterViewModel? SelectedCharacterFilter
+    {
+        get => _selectedCharacterFilter;
+        set
+        {
+            if (!SetProperty(ref _selectedCharacterFilter, value) || _isRebuildingCharacters)
+            {
+                return;
+            }
+
+            ApplyCharacterFilter();
+        }
+    }
+
     public string StatusMessage
     {
         get => _statusMessage;
@@ -85,22 +102,35 @@ public sealed class VendorRoutesViewModel : ObservableObject
 
     public bool HasResults => Zones.Count > 0;
     public int RouteCount => Result?.RouteCount ?? 0;
+    public int VisibleRouteCount => Zones.Sum(zone => zone.Routes.Count);
     public int FullyResetCharacters => Result?.FullyResetCharacters.Count ?? 0;
     public bool HasFullyReset => FullyResetCharacters > 0;
     public bool HasResetData => ResetStatuses.Count > 0;
 
-    public string SummaryText =>
-        Result is null
-            ? "No search run yet"
-            : $"{Result.RouteCount} vendors across {Result.Zones.Count} zones";
+    public string SummaryText
+    {
+        get
+        {
+            if (Result is null)
+            {
+                return "No search run yet";
+            }
+
+            var suffix = SelectedCharacterFilter is { IsAll: false }
+                ? $" for {SelectedCharacterFilter.DisplayName}"
+                : string.Empty;
+            return $"{VisibleRouteCount} vendors across {Zones.Count} zones{suffix}";
+        }
+    }
 
     public string FullyResetSummary
     {
         get
         {
-            var names = Result?.FullyResetCharacters
+            var names = ResetStatuses
+                .Where(value => value.AllReset && value.VendorsWithActivity > 0)
                 .Select(value => value.DisplayName)
-                .ToList() ?? new List<string>();
+                .ToList();
             return names.Count == 0
                 ? "No characters have all vendor timers reset."
                 : $"Fully reset: {string.Join(", ", names)}";
@@ -118,41 +148,130 @@ public sealed class VendorRoutesViewModel : ObservableObject
             Result = null;
             Zones.Clear();
             ResetStatuses.Clear();
+            CharacterFilters.Clear();
+            _selectedCharacterFilter = null;
+            OnPropertyChanged(nameof(SelectedCharacterFilter));
             OnPropertyChanged(nameof(HasResults));
             OnPropertyChanged(nameof(RouteCount));
+            OnPropertyChanged(nameof(VisibleRouteCount));
             OnPropertyChanged(nameof(FullyResetCharacters));
             OnPropertyChanged(nameof(HasFullyReset));
             OnPropertyChanged(nameof(HasResetData));
+            OnPropertyChanged(nameof(SummaryText));
+            OnPropertyChanged(nameof(FullyResetSummary));
             StatusMessage = "Download game data first.";
             return;
         }
 
-        var query = BuildQuery();
-        Result = _host.BuildVendorRoutes(query);
+        Result = _host.BuildVendorRoutes(BuildQuery());
+        RebuildCharacterFilters();
+        ApplyCharacterFilter();
 
-        Zones.Clear();
-        foreach (var zone in Result.Zones)
+        StatusMessage = VisibleRouteCount == 0
+            ? SelectedCharacterFilter is { IsAll: false }
+                ? $"No vendors match these filters for {SelectedCharacterFilter.DisplayName}."
+                : "No vendors match these filters."
+            : $"{VisibleRouteCount} vendor matches · searched {Result.GeneratedAt.ToLocalTime():t}";
+    }
+
+    private void RebuildCharacterFilters()
+    {
+        var previousKey = _selectedCharacterFilter?.Key;
+        var summaries = Result?.Characters ?? Array.Empty<VendorCharacterSummary>();
+        var allRouteCount = summaries.Sum(summary => summary.RouteCount);
+        var fullyReset = summaries.Count(summary => summary.AllReset);
+
+        _isRebuildingCharacters = true;
+        try
         {
-            Zones.Add(zone);
+            CharacterFilters.Clear();
+            CharacterFilters.Add(new VendorCharacterFilterViewModel
+            {
+                Key = VendorCharacterFilterViewModel.AllKey,
+                DisplayName = "All characters",
+                IsAll = true,
+                RouteCount = allRouteCount,
+                ResetSummary = fullyReset == 0
+                    ? "No characters fully reset"
+                    : $"{fullyReset} character{(fullyReset == 1 ? string.Empty : "s")} fully reset"
+            });
+
+            foreach (var summary in summaries)
+            {
+                CharacterFilters.Add(new VendorCharacterFilterViewModel
+                {
+                    Key = CharacterKey(summary.CharacterName, summary.ServerName),
+                    DisplayName = summary.DisplayName,
+                    CharacterName = summary.CharacterName,
+                    ServerName = summary.ServerName,
+                    RouteCount = summary.RouteCount,
+                    AllReset = summary.AllReset,
+                    ResetSummary = summary.ResetSummary
+                });
+            }
+
+            _selectedCharacterFilter = CharacterFilters.FirstOrDefault(filter =>
+                                         string.Equals(filter.Key, previousKey, StringComparison.OrdinalIgnoreCase))
+                                     ?? CharacterFilters.Skip(1).FirstOrDefault()
+                                     ?? CharacterFilters.First();
+            OnPropertyChanged(nameof(SelectedCharacterFilter));
+        }
+        finally
+        {
+            _isRebuildingCharacters = false;
+        }
+    }
+
+    private void ApplyCharacterFilter()
+    {
+        Zones.Clear();
+        var selectedKey = _selectedCharacterFilter?.Key;
+        var all = _selectedCharacterFilter is null || _selectedCharacterFilter.IsAll;
+
+        foreach (var zone in Result?.Zones ?? Array.Empty<VendorZoneGroup>())
+        {
+            var routes = all
+                ? zone.Routes
+                : zone.Routes
+                    .Where(route => string.Equals(
+                        CharacterKey(route.CharacterName, route.ServerName),
+                        selectedKey,
+                        StringComparison.OrdinalIgnoreCase))
+                    .ToList();
+
+            if (routes.Count == 0)
+            {
+                continue;
+            }
+
+            Zones.Add(new VendorZoneGroup
+            {
+                AreaKey = zone.AreaKey,
+                AreaName = zone.AreaName,
+                Routes = routes
+            });
         }
 
         ResetStatuses.Clear();
-        foreach (var status in Result.ResetStatuses)
+        foreach (var status in Result?.ResetStatuses ?? Array.Empty<CharacterVendorResetStatus>())
         {
+            if (!all &&
+                !string.Equals(
+                    CharacterKey(status.CharacterName, status.ServerName),
+                    selectedKey,
+                    StringComparison.OrdinalIgnoreCase))
+            {
+                continue;
+            }
+
             ResetStatuses.Add(status);
         }
 
         OnPropertyChanged(nameof(HasResults));
-        OnPropertyChanged(nameof(RouteCount));
-        OnPropertyChanged(nameof(FullyResetCharacters));
-        OnPropertyChanged(nameof(HasFullyReset));
-        OnPropertyChanged(nameof(HasResetData));
+        OnPropertyChanged(nameof(VisibleRouteCount));
         OnPropertyChanged(nameof(SummaryText));
+        OnPropertyChanged(nameof(HasResetData));
         OnPropertyChanged(nameof(FullyResetSummary));
-
-        StatusMessage = Result.RouteCount == 0
-            ? "No vendors match these filters."
-            : $"{Result.RouteCount} vendor matches · searched {Result.GeneratedAt.ToLocalTime():t}";
     }
 
     private async Task SearchAsync()
@@ -186,6 +305,23 @@ public sealed class VendorRoutesViewModel : ObservableObject
             MinimumCategoryValue = minimums
         };
     }
+
+    private static string CharacterKey(string name, string server) => $"{name}\u001f{server}";
+}
+
+public sealed class VendorCharacterFilterViewModel
+{
+    public const string AllKey = "*";
+
+    public string Key { get; init; } = string.Empty;
+    public string DisplayName { get; init; } = string.Empty;
+    public string CharacterName { get; init; } = string.Empty;
+    public string ServerName { get; init; } = string.Empty;
+    public bool IsAll { get; init; }
+    public bool AllReset { get; init; }
+    public int RouteCount { get; init; }
+    public string ResetSummary { get; init; } = string.Empty;
+    public string RouteCountText => $"{RouteCount} vendor{(RouteCount == 1 ? string.Empty : "s")}";
 }
 
 public sealed class VendorCategoryFilterViewModel : ObservableObject

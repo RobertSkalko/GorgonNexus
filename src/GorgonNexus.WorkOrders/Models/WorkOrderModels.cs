@@ -3,6 +3,7 @@ namespace GorgonNexus.WorkOrders.Models;
 public sealed class WorkOrderDefinition
 {
     public string Key { get; init; } = string.Empty;
+    public string InternalName { get; init; } = string.Empty;
     public string Name { get; init; } = string.Empty;
     public string? ItemInternalName { get; init; }
     public string ItemName { get; init; } = string.Empty;

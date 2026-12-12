@@ -170,7 +170,8 @@ public sealed class WorkOrderTracker
 
         if (character.Character.ActiveWorkOrders.Contains(
                 definition.Key,
-                StringComparer.OrdinalIgnoreCase))
+                StringComparer.OrdinalIgnoreCase) ||
+            MatchesInternalName(character.Character.ActiveWorkOrders, definition))
         {
             _store.Remove(character.CharacterName, character.ServerName, definition.Key);
             return new WorkOrderStatus
@@ -183,7 +184,8 @@ public sealed class WorkOrderTracker
 
         if (!character.Character.CompletedWorkOrders.Contains(
                 definition.Key,
-                StringComparer.OrdinalIgnoreCase))
+                StringComparer.OrdinalIgnoreCase) &&
+            !MatchesInternalName(character.Character.CompletedWorkOrders, definition))
         {
             _store.Remove(character.CharacterName, character.ServerName, definition.Key);
             return new WorkOrderStatus
@@ -197,13 +199,19 @@ public sealed class WorkOrderTracker
         var observation = _store.Get(character.CharacterName, character.ServerName, definition.Key);
         if (observation is null)
         {
+            var firstSeen = character.Character.TimestampUtc;
+            if (firstSeen <= DateTimeOffset.MinValue || firstSeen > now)
+            {
+                firstSeen = now;
+            }
+
             observation = new WorkOrderObservation
             {
                 CharacterName = character.CharacterName,
                 ServerName = character.ServerName,
                 QuestKey = definition.Key,
-                FirstSeenCompletedUtc = now,
-                CooldownUntilUtc = now.AddDays(definition.ReuseDays),
+                FirstSeenCompletedUtc = firstSeen,
+                CooldownUntilUtc = firstSeen.AddDays(definition.ReuseDays),
                 ReuseDays = definition.ReuseDays
             };
             _store.Upsert(observation);
@@ -229,5 +237,17 @@ public sealed class WorkOrderTracker
             FirstSeenCompletedUtc = observation.FirstSeenCompletedUtc,
             Reason = "Cooldown has elapsed"
         };
+    }
+
+    private static bool MatchesInternalName(
+        IEnumerable<string> entries,
+        WorkOrderDefinition definition)
+    {
+        if (string.IsNullOrWhiteSpace(definition.InternalName))
+        {
+            return false;
+        }
+
+        return entries.Contains(definition.InternalName, StringComparer.OrdinalIgnoreCase);
     }
 }

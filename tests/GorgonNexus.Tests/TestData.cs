@@ -31,6 +31,7 @@ internal static class TestData
             ["quest_50750"] = new()
             {
                 Key = "quest_50750",
+                InternalName = "Carpentry_HellfreezePlanks",
                 Name = "Hellfreeze: Planks",
                 WorkOrderSkill = "Carpentry",
                 ReuseTimeDays = 30,
@@ -53,6 +54,7 @@ internal static class TestData
             ["quest_60000"] = new()
             {
                 Key = "quest_60000",
+                InternalName = "Jewelry_RingsForElune",
                 Name = "Rings for Elune",
                 WorkOrderSkill = "Jewelry",
                 ReuseTimeDays = 20,

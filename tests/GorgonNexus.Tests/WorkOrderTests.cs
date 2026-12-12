@@ -107,7 +107,7 @@ public sealed class WorkOrderTests
             var character = TestData.BuildCharacter(
                 "Ana",
                 35,
-                completedWorkOrders: new[] { "quest_50750" });
+                completedWorkOrders: new[] { "Carpentry_HellfreezePlanks" });
 
             var evaluation = await tracker.EvaluateAsync(new[] { character }, Array.Empty<string>());
 
@@ -116,7 +116,40 @@ public sealed class WorkOrderTests
                 status.Statuses,
                 value => value.Definition.Key == "quest_50750");
             Assert.Equal(WorkOrderAvailability.Cooldown, cooldown.Availability);
-            Assert.Equal(now.AddDays(30), cooldown.CooldownUntilUtc);
+            Assert.Equal(
+                new DateTimeOffset(2026, 1, 1, 0, 0, 0, TimeSpan.Zero).AddDays(30),
+                cooldown.CooldownUntilUtc);
+            Assert.False(status.AllEligibleAvailable);
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
+
+    [Fact]
+    public async Task Tracker_TreatsExportedInternalNamesAsActive()
+    {
+        var path = Path.Combine(Path.GetTempPath(), $"gorgon-{Guid.NewGuid():N}.json");
+        try
+        {
+            var catalog = new WorkOrderCatalog(TestData.BuildSnapshot());
+            var tracker = new WorkOrderTracker(
+                catalog,
+                new WorkOrderObservationStore(path),
+                () => new DateTimeOffset(2026, 1, 10, 0, 0, 0, TimeSpan.Zero));
+            var character = TestData.BuildCharacter(
+                "Ana",
+                35,
+                activeWorkOrders: new[] { "Carpentry_HellfreezePlanks" });
+
+            var evaluation = await tracker.EvaluateAsync(new[] { character }, Array.Empty<string>());
+
+            var status = Assert.Single(evaluation.Characters);
+            var active = Assert.Single(
+                status.Statuses,
+                value => value.Definition.Key == "quest_50750");
+            Assert.Equal(WorkOrderAvailability.Active, active.Availability);
             Assert.False(status.AllEligibleAvailable);
         }
         finally

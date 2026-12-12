@@ -30,11 +30,13 @@ public sealed class VendorOffer
     public SellCategory Category { get; init; }
     public string CategoryName { get; init; } = string.Empty;
     public bool IsSelected { get; init; }
-    public int VendorCap { get; init; }
+    public int WeeklyPool { get; init; }
+    public int MaxSaleValue { get; init; }
     public int Available { get; init; }
     public double Score { get; init; }
     public VendorDealQuality Quality { get; init; }
     public string Reason { get; init; } = string.Empty;
+    public string CapDisplay => $"up to {MaxSaleValue:N0}/item";
 }
 
 public sealed class VendorRoute
@@ -53,10 +55,12 @@ public sealed class VendorRoute
     public IReadOnlyList<VendorOffer> Offers { get; init; } = Array.Empty<VendorOffer>();
     public IReadOnlyList<string> OtherAcceptedTypes { get; init; } = Array.Empty<string>();
     public IReadOnlyList<string> SelectedCategoryNames { get; init; } = Array.Empty<string>();
+    public int BestMaxSaleValue { get; init; }
     public double BestScore { get; init; }
     public VendorDealQuality BestQuality { get; init; }
     public string CharacterDisplay => $"{CharacterName} ({ServerName})";
     public string MoneyDisplay => $"{VendorMoneyAvailable:N0} / {VendorMoneyCap:N0}";
+    public string MaxSaleDisplay => $"up to {BestMaxSaleValue:N0} per item";
     public string ResetText => ResetAtUtc is { } value
         ? $"Resets {value.ToLocalTime():g}"
         : "No reset timer";
@@ -88,6 +92,16 @@ public sealed class CharacterVendorResetStatus
     public string DisplayName => $"{CharacterName} ({ServerName})";
 }
 
+public sealed class VendorCharacterSummary
+{
+    public string CharacterName { get; init; } = string.Empty;
+    public string ServerName { get; init; } = string.Empty;
+    public int RouteCount { get; init; }
+    public bool AllReset { get; init; }
+    public string ResetSummary { get; init; } = string.Empty;
+    public string DisplayName => $"{CharacterName} ({ServerName})";
+}
+
 public sealed class VendorRouteQuery
 {
     public HashSet<SellCategory> Categories { get; init; } = new()
@@ -107,6 +121,8 @@ public sealed class VendorRouteResult
     public IReadOnlyList<VendorZoneGroup> Zones { get; init; } = Array.Empty<VendorZoneGroup>();
     public IReadOnlyList<CharacterVendorResetStatus> ResetStatuses { get; init; } =
         Array.Empty<CharacterVendorResetStatus>();
+    public IReadOnlyList<VendorCharacterSummary> Characters { get; init; } =
+        Array.Empty<VendorCharacterSummary>();
     public int RouteCount => Zones.Sum(zone => zone.Routes.Count);
     public IReadOnlyList<CharacterVendorResetStatus> FullyResetCharacters =>
         ResetStatuses.Where(status => status.AllReset && status.VendorsWithActivity > 0).ToList();
@@ -124,8 +140,10 @@ public sealed class VendorCategorySelection
 public sealed class VendorBuyTier
 {
     public string Tier { get; init; } = string.Empty;
-    public int Cap { get; init; }
+    public int WeeklyPool { get; init; }
     public IReadOnlyList<string> ItemTypes { get; init; } = Array.Empty<string>();
+    public bool BuysEverything => ItemTypes.Count == 0;
+    public double MaxSaleFraction => BuysEverything ? 0.25 : 0.02;
 }
 
 public sealed class VendorBuyProfile
@@ -135,14 +153,17 @@ public sealed class VendorBuyProfile
     public IReadOnlyList<VendorBuyTier> Tiers { get; init; } = Array.Empty<VendorBuyTier>();
     public IReadOnlyList<string> AcceptedTypes { get; init; } = Array.Empty<string>();
 
-    public int? CapFor(IEnumerable<string> categoryKeywords)
+    public VendorBuyTier? TierFor(IEnumerable<string> categoryKeywords)
     {
         var keywords = categoryKeywords.ToHashSet(StringComparer.OrdinalIgnoreCase);
-        var matching = Tiers
+        var typed = Tiers
             .Where(tier => tier.ItemTypes.Any(type => keywords.Contains(type)))
-            .Select(tier => tier.Cap)
-            .ToList();
+            .OrderByDescending(tier => tier.WeeklyPool)
+            .FirstOrDefault();
 
-        return matching.Count > 0 ? matching.Max() : null;
+        return typed ?? Tiers.FirstOrDefault(tier => tier.BuysEverything);
     }
+
+    public int? WeeklyPoolFor(IEnumerable<string> categoryKeywords) =>
+        TierFor(categoryKeywords)?.WeeklyPool;
 }

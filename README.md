@@ -25,7 +25,8 @@ The app is built with C# and WPF on .NET 9, uses a dark interface, runs in the s
 - Select optional work orders to track.
 - Always track the Hellfreeze work orders (`quest_50750` through `quest_50754`).
 - Only consider work orders within each character's Industry level.
-- Estimate work-order cooldowns from the first observed availability plus the CDN reuse period, typically 30 days.
+- Match active and completed work orders from exports using both quest keys and exported internal names.
+- Estimate work-order cooldowns from the export timestamp that first shows an order as completed, using the CDN reuse period, typically 30 days.
 - Show required items, quantities, boards, rewards, XP, skill, and Industry requirements in one table.
 - Show which characters currently have all eligible tracked work orders available.
 - Highlight the in-app notification button when a character has every eligible tracked work order ready.
@@ -34,10 +35,12 @@ The app is built with C# and WPF on .NET 9, uses a dark interface, runs in the s
 ### Vendor Routes
 
 - Select the item categories you want to sell: Books, Gear, Jewelry, Skins, and Skulls.
-- Set an optional minimum vendor cap per category, so low-cap vendors can be ignored for expensive items.
+- Show vendors per character, with clickable character filters for each exported report.
+- Set an optional minimum max-sell price per category, so vendors that pay too little for a single item are ignored.
+- Derive each vendor's max sell price per item from its weekly council pool and accepted item types, then apply the character's `NPC_MOD_MAXSALESVALUE` bonus.
 - Set a minimum vendor money threshold, defaulting to 3,000 councils.
 - List matching zones, NPCs, accepted item types, and available vendor money.
-- Read vendor caps from NPC `Store` services and subtract each character's councils spent.
+- Read vendor weekly pools from NPC `Store` services and subtract each character's councils spent.
 - Treat the exported `VendorResetTime` as the next reset time and fall back to a 168-hour timer from the export timestamp when needed.
 - Detect characters whose vendors are fully reset.
 - Calculate reset times locally and show the next reset for active vendor timers.
@@ -129,11 +132,12 @@ Versions follow `x.y.z`:
 - `y` changes for a new feature or major overhaul.
 - `z` changes for minor additions, tweaks, and fixes.
 
-The current release is `0.1.2`.
+The current release is `0.1.3`.
 
 ## Notes and limitations
 
-- Work-order completion dates are not present in character exports, so cooldowns are estimated from when Gorgon Nexus first observed an order as unavailable and the CDN reuse period.
+- Work-order completion dates are not present in character exports, so cooldowns use the export timestamp that first shows an order as completed plus the CDN reuse period.
+- Vendor max sell prices per item are estimated from each vendor's weekly pool: 2% for vendors that accept specific item types and 25% for general vendors, matching the known low-volume exceptions.
 - Vendor caps and reset timers depend on data present in the exported character report.
 - Storage export support reads the same Reports folder as character exports.
 - The app never injects into or modifies the Project Gorgon client.

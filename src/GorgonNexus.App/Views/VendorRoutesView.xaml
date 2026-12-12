@@ -42,15 +42,17 @@
                                                    TextWrapping="Wrap"
                                                    Foreground="{DynamicResource TextMutedBrush}" />
                                         <Grid Margin="0,8,0,0">
-                                            <TextBlock Text="Min vendor cap"
+                                            <TextBlock Text="Min max sell price"
                                                        VerticalAlignment="Center"
                                                        FontSize="10"
-                                                       Foreground="{DynamicResource TextMutedBrush}" />
+                                                       Foreground="{DynamicResource TextMutedBrush}"
+                                                       ToolTip="Only show vendors that pay at least this much for a single item in this category." />
                                             <TextBox Text="{Binding MinimumValue, UpdateSourceTrigger=PropertyChanged}"
                                                      Width="72"
                                                      HorizontalAlignment="Right"
                                                      Padding="6,3"
-                                                     FontSize="11" />
+                                                     FontSize="11"
+                                                     ToolTip="Maximum price per item the vendor will pay." />
                                         </Grid>
                                     </StackPanel>
                                 </Border>
@@ -61,6 +63,11 @@
                         <Button Content="Select all" Style="{StaticResource SubtleButtonStyle}" Command="{Binding SelectAllCommand}" />
                         <Button Content="Clear" Style="{StaticResource SubtleButtonStyle}" Command="{Binding ClearCategoriesCommand}" />
                     </StackPanel>
+                    <TextBlock Text="Max sell price is the most a vendor pays for one item in that category."
+                               Margin="0,8,0,0"
+                               TextWrapping="Wrap"
+                               FontSize="10"
+                               Foreground="{DynamicResource TextMutedBrush}" />
                 </StackPanel>
 
                 <StackPanel Grid.Column="1" Margin="20,0,0,0">
@@ -71,7 +78,7 @@
                              FontSize="18"
                              FontWeight="SemiBold"
                              Padding="12,8" />
-                    <TextBlock Text="Only show vendors holding at least this much council capacity."
+                    <TextBlock Text="Only show vendors with at least this much council money left to spend."
                                Margin="0,6,0,0"
                                TextWrapping="Wrap"
                                FontSize="10"
@@ -99,6 +106,7 @@
                 <Grid>
                     <Grid.RowDefinitions>
                         <RowDefinition Height="Auto" />
+                        <RowDefinition Height="Auto" />
                         <RowDefinition Height="*" />
                     </Grid.RowDefinitions>
                     <Grid Margin="16,12,16,10">
@@ -109,7 +117,27 @@
                                    Style="{StaticResource MutedTextStyle}" />
                     </Grid>
 
-                    <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" Padding="0,0,8,0">
+                    <ListBox Grid.Row="1"
+                             ItemsSource="{Binding CharacterFilters}"
+                             SelectedItem="{Binding SelectedCharacterFilter, Mode=TwoWay}"
+                             Style="{StaticResource CharacterFilterListBoxStyle}"
+                             Margin="16,0,16,6">
+                        <ListBox.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <WrapPanel />
+                            </ItemsPanelTemplate>
+                        </ListBox.ItemsPanel>
+                        <ListBox.ItemTemplate>
+                            <DataTemplate>
+                                <StackPanel Orientation="Horizontal">
+                                    <TextBlock Text="{Binding DisplayName}" FontWeight="SemiBold" />
+                                    <TextBlock Text="{Binding RouteCountText, StringFormat= · {0}}" Margin="6,0,0,0" Opacity="0.75" />
+                                </StackPanel>
+                            </DataTemplate>
+                        </ListBox.ItemTemplate>
+                    </ListBox>
+
+                    <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto" Padding="0,0,8,0">
                         <ItemsControl ItemsSource="{Binding Zones}" Margin="12,0,12,12">
                             <ItemsControl.ItemTemplate>
                                 <DataTemplate>
@@ -184,6 +212,8 @@
                                                                     <Run Text="{Binding FavorTier, Mode=OneWay}" />
                                                                     <Run Text=" · Sells " />
                                                                     <Run Text="{Binding SelectedCategoryNames, Converter={StaticResource ListJoinConverter}, Mode=OneWay}" />
+                                                                    <Run Text=" · " />
+                                                                    <Run Text="{Binding MaxSaleDisplay, Mode=OneWay}" />
                                                                 </TextBlock>
                                                                 <TextBlock Grid.Column="2"
                                                                            Text="{Binding ResetText}"
@@ -212,7 +242,7 @@
                                                                                            FontSize="10"
                                                                                            FontWeight="SemiBold"
                                                                                            Foreground="{Binding Quality, Converter={StaticResource VendorQualityBrushConverter}}" />
-                                                                                <TextBlock Text="{Binding Available, StringFormat= · {0:N0}}"
+                                                                                <TextBlock Text="{Binding CapDisplay, StringFormat= · {0}}"
                                                                                            FontSize="10"
                                                                                            Foreground="{DynamicResource TextSecondaryBrush}" />
                                                                                 <TextBlock Text="{Binding IsSelected, Converter={StaticResource SelectedMarkConverter}}"

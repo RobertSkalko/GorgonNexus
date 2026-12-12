@@ -56,6 +56,7 @@ public sealed class WorkOrderCatalog
                 ? new WorkOrderDefinition
                 {
                     Key = definition.Key,
+                    InternalName = definition.InternalName,
                     Name = definition.Name,
                     ItemInternalName = definition.ItemInternalName,
                     ItemName = definition.ItemName,
@@ -126,6 +127,7 @@ public sealed class WorkOrderCatalog
         return new WorkOrderDefinition
         {
             Key = quest.Key,
+            InternalName = quest.InternalName ?? string.Empty,
             Name = quest.Name,
             ItemInternalName = itemInternal,
             ItemName = item?.Name ?? itemInternal ?? "Unknown item",

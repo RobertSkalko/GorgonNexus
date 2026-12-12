@@ -58,36 +58,12 @@ public sealed class VendorRouteService
                 var favor = FindFavor(character.Character, npc);
                 var tier = favor?.FavorLevel ?? service.Favor ?? "Neutral";
                 var buyProfile = BuildBuyProfile(service, tier);
-                if (buyProfile.AcceptedTypes.Count == 0)
+                if (buyProfile.AcceptedTypes.Count == 0 && buyProfile.Tiers.Count == 0)
                 {
                     continue;
                 }
 
-                var acceptedProfiles = SellCategoryCatalog
-                    .MatchVendorTypes(buyProfile.AcceptedTypes)
-                    .Where(profile => buyProfile.CapFor(profile.VendorTypeKeywords).HasValue)
-                    .ToList();
-
-                if (acceptedProfiles.Count == 0)
-                {
-                    continue;
-                }
-
-                var selectedProfiles = acceptedProfiles
-                    .Where(profile => selectedCategories.Contains(profile.Category))
-                    .Where(profile =>
-                    {
-                        var cap = buyProfile.CapFor(profile.VendorTypeKeywords) ?? 0;
-                        var minimum = effectiveQuery.MinimumCategoryValue.GetValueOrDefault(profile.Category);
-                        return cap >= minimum;
-                    })
-                    .ToList();
-
-                if (selectedProfiles.Count == 0)
-                {
-                    continue;
-                }
-
+                var maxSaleMultiplier = MaxSaleMultiplier(character.Character);
                 var spent = favor?.EffectiveCouncilsSpent ?? 0;
                 var resetAt = TimeParsing.ParseUtc(favor?.VendorResetTime);
                 if (!resetAt.HasValue &&
@@ -98,22 +74,54 @@ public sealed class VendorRouteService
                 }
 
                 var resetElapsed = resetAt.HasValue && resetAt.Value <= current;
+                var acceptedProfiles = SellCategoryCatalog
+                    .MatchVendorTypes(buyProfile.AcceptedTypes)
+                    .Concat(buyProfile.Tiers.Any(value => value.BuysEverything)
+                        ? SellCategoryCatalog.All
+                        : Array.Empty<VendorCategoryProfile>())
+                    .DistinctBy(profile => profile.Category)
+                    .Where(profile => buyProfile.TierFor(profile.VendorTypeKeywords) is not null)
+                    .ToList();
 
-                var selectedOffers = selectedProfiles
-                    .Select(profile => BuildOffer(
+                if (acceptedProfiles.Count == 0)
+                {
+                    continue;
+                }
+
+                var offers = acceptedProfiles.ToDictionary(
+                    profile => profile.Category,
+                    profile => BuildOffer(
                         profile,
                         buyProfile,
                         spent,
                         resetElapsed,
-                        current,
                         rarity,
                         acceptedProfiles,
-                        true))
+                        maxSaleMultiplier,
+                        isSelected: selectedCategories.Contains(profile.Category)));
+
+                var selectedProfiles = acceptedProfiles
+                    .Where(profile => selectedCategories.Contains(profile.Category))
+                    .Where(profile =>
+                    {
+                        var offer = offers[profile.Category];
+                        var minimum = effectiveQuery.MinimumCategoryValue.GetValueOrDefault(profile.Category);
+                        return offer.MaxSaleValue >= minimum;
+                    })
+                    .ToList();
+
+                if (selectedProfiles.Count == 0)
+                {
+                    continue;
+                }
+
+                var selectedOffers = selectedProfiles
+                    .Select(profile => offers[profile.Category])
                     .ToList();
 
                 var bestOffer = selectedOffers
                     .OrderByDescending(offer => offer.Available)
-                    .ThenByDescending(offer => offer.Score)
+                    .ThenByDescending(offer => offer.MaxSaleValue)
                     .First();
 
                 if (bestOffer.Available < effectiveQuery.MinimumVendorMoney)
@@ -122,17 +130,7 @@ public sealed class VendorRouteService
                 }
 
                 var allOffers = acceptedProfiles
-                    .Select(profile => selectedCategories.Contains(profile.Category)
-                        ? selectedOffers.First(offer => offer.Category == profile.Category)
-                        : BuildOffer(
-                            profile,
-                            buyProfile,
-                            spent,
-                            resetElapsed,
-                            current,
-                            rarity,
-                            acceptedProfiles,
-                            false))
+                    .Select(profile => offers[profile.Category])
                     .OrderByDescending(offer => offer.IsSelected)
                     .ThenByDescending(offer => offer.Score)
                     .ToList();
@@ -153,7 +151,8 @@ public sealed class VendorRouteService
                     AreaName = ResolveAreaName(data, npc),
                     FavorTier = tier,
                     VendorMoneyAvailable = bestOffer.Available,
-                    VendorMoneyCap = bestOffer.VendorCap,
+                    VendorMoneyCap = bestOffer.WeeklyPool,
+                    BestMaxSaleValue = selectedBest.MaxSaleValue,
                     ResetAtUtc = resetAt,
                     ResetElapsed = resetElapsed,
                     Offers = allOffers,
@@ -195,12 +194,39 @@ public sealed class VendorRouteService
             .ThenBy(status => status.CharacterName, StringComparer.OrdinalIgnoreCase)
             .ToList();
 
+        var characterSummaries = scan.Characters
+            .Select(character =>
+            {
+                var key = $"{character.CharacterName}\u001f{character.ServerName}";
+                var reset = resetStatuses.FirstOrDefault(status =>
+                    string.Equals(
+                        $"{status.CharacterName}\u001f{status.ServerName}",
+                        key,
+                        StringComparison.OrdinalIgnoreCase));
+                return new VendorCharacterSummary
+                {
+                    CharacterName = character.CharacterName,
+                    ServerName = character.ServerName,
+                    RouteCount = routes.Count(route =>
+                        string.Equals(
+                            $"{route.CharacterName}\u001f{route.ServerName}",
+                            key,
+                            StringComparison.OrdinalIgnoreCase)),
+                    AllReset = reset?.AllReset ?? false,
+                    ResetSummary = reset?.Summary ?? "No vendor data"
+                };
+            })
+            .OrderByDescending(summary => summary.RouteCount)
+            .ThenBy(summary => summary.CharacterName, StringComparer.OrdinalIgnoreCase)
+            .ToList();
+
         return new VendorRouteResult
         {
             GeneratedAt = current,
             Query = effectiveQuery,
             Zones = zones,
-            ResetStatuses = resetStatuses
+            ResetStatuses = resetStatuses,
+            Characters = characterSummaries
         };
     }
 
@@ -223,13 +249,15 @@ public sealed class VendorRouteService
         VendorBuyProfile buyProfile,
         long spent,
         bool resetElapsed,
-        DateTimeOffset now,
         IReadOnlyDictionary<SellCategory, int> rarity,
         IReadOnlyList<VendorCategoryProfile> acceptedProfiles,
+        double maxSaleMultiplier,
         bool isSelected)
     {
-        var cap = buyProfile.CapFor(profile.VendorTypeKeywords) ?? 0;
-        var available = CalculateAvailable(cap, spent, resetElapsed);
+        var tier = buyProfile.TierFor(profile.VendorTypeKeywords);
+        var weeklyPool = tier?.WeeklyPool ?? 0;
+        var maxSaleValue = CalculateMaxSaleValue(tier, maxSaleMultiplier);
+        var available = CalculateAvailable(weeklyPool, spent, resetElapsed);
         var count = rarity.GetValueOrDefault(profile.Category);
         var score = ScoreCategory(profile, count, acceptedProfiles, rarity);
         var quality = QualityFor(score);
@@ -256,12 +284,30 @@ public sealed class VendorRouteService
             Category = profile.Category,
             CategoryName = profile.Name,
             IsSelected = isSelected,
-            VendorCap = cap,
+            WeeklyPool = weeklyPool,
+            MaxSaleValue = maxSaleValue,
             Available = available,
             Score = Math.Round(score, 3),
             Quality = quality,
             Reason = reason
         };
+    }
+
+    private static int CalculateMaxSaleValue(VendorBuyTier? tier, double multiplier)
+    {
+        if (tier is null || tier.WeeklyPool <= 0)
+        {
+            return 0;
+        }
+
+        var value = tier.WeeklyPool * tier.MaxSaleFraction * multiplier;
+        return (int)Math.Round(value, MidpointRounding.AwayFromZero);
+    }
+
+    private static double MaxSaleMultiplier(CharacterExport character)
+    {
+        var value = character.CurrentStats.GetValueOrDefault("NPC_MOD_MAXSALESVALUE", 1);
+        return value > 0 ? value : 1;
     }
 
     private static int CalculateAvailable(int cap, long spent, bool resetElapsed)
@@ -322,7 +368,7 @@ public sealed class VendorRouteService
             tiers.Add(new VendorBuyTier
             {
                 Tier = parts[0].Trim(),
-                Cap = cap,
+                WeeklyPool = cap,
                 ItemTypes = types
             });
         }
@@ -378,9 +424,12 @@ public sealed class VendorRouteService
                         return false;
                     }
 
-                    return parts[2]
-                        .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
-                        .Any(type => profile.VendorTypeKeywords.Contains(type, StringComparer.OrdinalIgnoreCase));
+                    var types = parts[2]
+                        .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+
+                    return types.Length == 0 ||
+                           types.Any(type =>
+                               profile.VendorTypeKeywords.Contains(type, StringComparer.OrdinalIgnoreCase));
                 })));
 
             result[profile.Category] = count;
