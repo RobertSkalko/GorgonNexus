@@ -42,6 +42,13 @@ public partial class MainWindow : Window
         StateChanged += OnStateChanged;
         PreviewMouseDown += OnWindowPreviewMouseDown;
         Deactivated += OnWindowDeactivated;
+
+        if (_host.SettingsService.Settings.StartMaximized)
+        {
+            WindowState = WindowState.Maximized;
+        }
+
+        UpdateWindowStateVisuals();
     }
 
     private void OnLoaded(object sender, RoutedEventArgs e)
@@ -61,6 +68,11 @@ public partial class MainWindow : Window
     }
 
     private void OnStateChanged(object? sender, EventArgs e)
+    {
+        UpdateWindowStateVisuals();
+    }
+
+    private void UpdateWindowStateVisuals()
     {
         var maximized = WindowState == WindowState.Maximized;
         MaximizeButton.Content = maximized ? "\uE923" : "\uE922";

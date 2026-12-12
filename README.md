@@ -15,6 +15,7 @@ The app is built with C# and WPF on .NET 9, uses a dark interface, runs in the s
 - Automatically uses the newest export for each character.
 - Stores settings, game data, work-order history, and staged updates under `%LOCALAPPDATA%\GorgonNexus`.
 - Minimizes to the system tray when the window is closed, by default.
+- Starts maximized by default; starting maximized and starting hidden in the tray can both be changed in Settings.
 - Shows alerts only inside the app through a highlighted notification button and notification panel.
 - Supports optional automatic update checks and a manual "Check app update" action.
 - Uses a dark theme designed for low eye strain while keeping status colors readable.
@@ -132,7 +133,7 @@ Versions follow `x.y.z`:
 - `y` changes for a new feature or major overhaul.
 - `z` changes for minor additions, tweaks, and fixes.
 
-The current release is `0.1.3`.
+The current release is `0.1.4`.
 
 ## Notes and limitations
 

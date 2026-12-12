@@ -6,6 +6,7 @@ public sealed class AppSettings
     public bool AutoUpdateGameData { get; set; } = true;
     public bool AutoUpdateApp { get; set; } = true;
     public bool MinimizeToTray { get; set; } = true;
+    public bool StartMaximized { get; set; } = true;
     public bool StartMinimized { get; set; }
     public string UpdateOwner { get; set; } = string.Empty;
     public string UpdateRepository { get; set; } = string.Empty;

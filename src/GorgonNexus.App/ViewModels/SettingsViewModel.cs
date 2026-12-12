@@ -14,6 +14,7 @@ public sealed class SettingsViewModel : ObservableObject
     private bool _autoUpdateGameData;
     private bool _autoUpdateApp;
     private bool _minimizeToTray;
+    private bool _startMaximized;
     private bool _startMinimized;
     private int _vendorMoneyThreshold;
     private string _updateOwner = string.Empty;
@@ -52,6 +53,12 @@ public sealed class SettingsViewModel : ObservableObject
     {
         get => _minimizeToTray;
         set => SetProperty(ref _minimizeToTray, value);
+    }
+
+    public bool StartMaximized
+    {
+        get => _startMaximized;
+        set => SetProperty(ref _startMaximized, value);
     }
 
     public bool StartMinimized
@@ -100,6 +107,7 @@ public sealed class SettingsViewModel : ObservableObject
         AutoUpdateGameData = settings.AutoUpdateGameData;
         AutoUpdateApp = settings.AutoUpdateApp;
         MinimizeToTray = settings.MinimizeToTray;
+        StartMaximized = settings.StartMaximized;
         StartMinimized = settings.StartMinimized;
         VendorMoneyThreshold = settings.VendorMoneyThreshold;
         UpdateOwner = settings.UpdateOwner;
@@ -115,6 +123,7 @@ public sealed class SettingsViewModel : ObservableObject
         settings.AutoUpdateGameData = AutoUpdateGameData;
         settings.AutoUpdateApp = AutoUpdateApp;
         settings.MinimizeToTray = MinimizeToTray;
+        settings.StartMaximized = StartMaximized;
         settings.StartMinimized = StartMinimized;
         settings.VendorMoneyThreshold = Math.Max(0, VendorMoneyThreshold);
         settings.UpdateOwner = UpdateOwner.Trim();

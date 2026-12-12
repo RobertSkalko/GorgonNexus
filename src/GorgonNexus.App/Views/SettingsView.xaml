@@ -51,6 +51,9 @@
                         <CheckBox Content="Minimize to the system tray when closed"
                                   IsChecked="{Binding MinimizeToTray, Mode=TwoWay}"
                                   Margin="0,0,0,10" />
+                        <CheckBox Content="Start maximized"
+                                  IsChecked="{Binding StartMaximized, Mode=TwoWay}"
+                                  Margin="0,0,0,10" />
                         <CheckBox Content="Start hidden in the system tray"
                                   IsChecked="{Binding StartMinimized, Mode=TwoWay}"
                                   Margin="0,0,0,10" />
