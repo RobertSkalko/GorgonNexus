@@ -5,6 +5,7 @@ public enum SellCategory
     Books,
     Gear,
     Jewelry,
+    Potions,
     Skins,
     Skulls
 }

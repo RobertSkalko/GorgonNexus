@@ -35,9 +35,10 @@ The app is built with C# and WPF on .NET 9, uses a dark interface, runs in the s
 
 ### Vendor Routes
 
-- Select the item categories you want to sell: Books, Equipment, Jewelry, Skins, and Skulls.
+- Select the item categories you want to sell: Books, Equipment, Jewelry, Potions, Skins, and Skulls.
 - Treat Equipment as weapons, armor, shields, and clothing without jewelry. Vendors that buy the game's `Equipment` type also buy jewelry, so they appear under both Equipment and Jewelry.
 - Ignore parchment and gem buy types, since those are not selling categories in this app.
+- Potions match vendors that buy the game's `Potion` type.
 - Show vendors per character, with clickable character filters for each exported report.
 - List every accepted item type for each vendor, including narrow restrictions such as `Metal Armor` or `Parchment`. Armor-only vendors are shown as `Armor (Metal only)`, `Armor (Cloth only)`, or `Armor (Leather only)`, and the Equipment category chip repeats the restriction.
 - Set an optional minimum max-sell price per category, so vendors that pay too little for a single item are ignored. These values persist across restarts.
@@ -93,7 +94,7 @@ Old data versions are removed after a successful update. Downloads run in a temp
 
 Gorgon Nexus checks `RobertSkalko/GorgonNexus` on GitHub Releases by default. The owner and repository can be changed in Settings; leaving either field blank falls back to the official repository.
 
-The latest release is read from the GitHub Releases API. For self-updates to work, the release must include the portable `GorgonNexus.exe` asset. A `.zip` asset containing `GorgonNexus.exe` also works, and installer packages are skipped. The release tag must use semantic versioning such as `v0.1.9`; the app compares that tag against its own version.
+The latest release is read from the GitHub Releases API. For self-updates to work, the release must include the portable `GorgonNexus.exe` asset. A `.zip` asset containing `GorgonNexus.exe` also works, and installer packages are skipped. The release tag must use semantic versioning such as `v0.2.0`; the app compares that tag against its own version.
 
 After downloading an update, the app stages the executable under `%LOCALAPPDATA%\GorgonNexus\Updates` and uses a small restart script to replace the running executable and relaunch the app. The installer places the app in `%LOCALAPPDATA%\Programs\GorgonNexus`, so self-updates do not need administrator rights.
 
@@ -105,7 +106,7 @@ Each GitHub release provides:
 - `GorgonNexus-{version}-win-x64.zip`: the same executable in a zip archive.
 - `GorgonNexusSetup-{version}.exe`: per-user installer with Start Menu and optional desktop shortcuts.
 
-Pushing a tag such as `v0.1.9` runs `.github/workflows/release.yml`, which builds, tests, packages, and publishes the release assets automatically.
+Pushing a tag such as `v0.2.0` runs `.github/workflows/release.yml`, which builds, tests, packages, and publishes the release assets automatically.
 
 ## Build
 
@@ -143,7 +144,7 @@ The installer is written to `artifacts\GorgonNexusSetup-{version}.exe`.
 To publish a release, push a tag that matches the version in `Directory.Build.props`:
 
 ```powershell
-git tag v0.1.9
+git tag v0.2.0
 git push origin master --tags
 ```
 
@@ -165,7 +166,7 @@ Versions follow `x.y.z`:
 - `y` changes for a new feature or major overhaul.
 - `z` changes for minor additions, tweaks, and fixes.
 
-The current release is `0.1.9`.
+The current release is `0.2.0`.
 
 ## Notes and limitations
 

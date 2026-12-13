@@ -40,6 +40,13 @@ public static class SellCategoryCatalog
         },
         new VendorCategoryProfile
         {
+            Category = SellCategory.Potions,
+            Name = "Potions",
+            Description = "Potions, elixirs, and other consumable brews",
+            VendorTypeKeywords = new[] { "Potion" }
+        },
+        new VendorCategoryProfile
+        {
             Category = SellCategory.Skins,
             Name = "Skins",
             Description = "Skins, hides, fur, and corpse trophies",

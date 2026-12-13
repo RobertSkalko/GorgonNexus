@@ -375,7 +375,7 @@ public sealed class VendorRouteTests
     }
 
     [Fact]
-    public void GemOnlyVendor_IsIgnored()
+    public void GemBuyingVendor_DoesNotMatchJewelry()
     {
         var service = new VendorRouteService();
         var character = TestData.BuildCharacter(
@@ -404,6 +404,38 @@ public sealed class VendorRouteTests
             Now);
 
         Assert.DoesNotContain(result.Zones.SelectMany(zone => zone.Routes), route => route.NpcName == "Fazzi");
+    }
+
+    [Fact]
+    public void PotionVendor_MatchesPotions()
+    {
+        var service = new VendorRouteService();
+        var character = TestData.BuildCharacter(
+            "Ana",
+            35,
+            npcs: new[]
+            {
+                new KeyValuePair<string, NpcFavor>(
+                    "npc_fazzi",
+                    new NpcFavor { FavorLevel = "Friends" })
+            });
+        var scan = new CharacterScanResult { Characters = new[] { character } };
+
+        var result = service.Build(
+            TestData.BuildSnapshot(),
+            scan,
+            new VendorRouteQuery
+            {
+                Categories = new HashSet<SellCategory> { SellCategory.Potions },
+                MinimumVendorMoney = 0
+            },
+            Now);
+
+        var route = FindRoute(result, "Fazzi");
+        Assert.Equal("Dye, Flower, Food, Gem, Potion", route.AcceptedTypesDisplay);
+        Assert.Contains(route.Offers, offer =>
+            offer.Category == SellCategory.Potions && offer.IsSelected);
+        Assert.DoesNotContain(route.Offers, offer => offer.Category == SellCategory.Jewelry);
     }
 
     [Fact]
