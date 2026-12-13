@@ -337,7 +337,7 @@ public sealed class VendorRouteTests
     }
 
     [Fact]
-    public void ParchmentVendor_DoesNotMatchBooks()
+    public void ParchmentType_IsIgnored()
     {
         var service = new VendorRouteService();
         var character = TestData.BuildCharacter(
@@ -359,7 +359,6 @@ public sealed class VendorRouteTests
                 Categories = new HashSet<SellCategory>
                 {
                     SellCategory.Books,
-                    SellCategory.Parchments,
                     SellCategory.Gear,
                     SellCategory.Jewelry
                 },
@@ -368,14 +367,15 @@ public sealed class VendorRouteTests
             Now);
 
         var route = FindRoute(result, "Sammie Grimspine");
-        Assert.Contains(route.Offers, offer => offer.Category == SellCategory.Parchments);
+        Assert.Contains("Parchment", route.AcceptedTypesDisplay);
         Assert.Contains(route.Offers, offer => offer.Category == SellCategory.Gear);
         Assert.Contains(route.Offers, offer => offer.Category == SellCategory.Jewelry);
         Assert.DoesNotContain(route.Offers, offer => offer.Category == SellCategory.Books);
+        Assert.Equal(2, route.Offers.Count);
     }
 
     [Fact]
-    public void GemVendor_DoesNotMatchJewelry()
+    public void GemOnlyVendor_IsIgnored()
     {
         var service = new VendorRouteService();
         var character = TestData.BuildCharacter(
@@ -396,18 +396,14 @@ public sealed class VendorRouteTests
             {
                 Categories = new HashSet<SellCategory>
                 {
-                    SellCategory.Jewelry,
-                    SellCategory.Gems
+                    SellCategory.Gear,
+                    SellCategory.Jewelry
                 },
                 MinimumVendorMoney = 0
             },
             Now);
 
-        var route = FindRoute(result, "Fazzi");
-        Assert.Contains(route.Offers, offer =>
-            offer.Category == SellCategory.Gems && offer.IsSelected);
-        Assert.DoesNotContain(route.Offers, offer => offer.Category == SellCategory.Jewelry);
-        Assert.DoesNotContain("Jewelry", route.AcceptedTypesDisplay);
+        Assert.DoesNotContain(result.Zones.SelectMany(zone => zone.Routes), route => route.NpcName == "Fazzi");
     }
 
     [Fact]

@@ -3,10 +3,8 @@ namespace GorgonNexus.VendorRoutes.Models;
 public enum SellCategory
 {
     Books,
-    Parchments,
     Gear,
     Jewelry,
-    Gems,
     Skins,
     Skulls
 }

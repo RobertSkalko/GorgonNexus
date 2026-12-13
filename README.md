@@ -35,9 +35,9 @@ The app is built with C# and WPF on .NET 9, uses a dark interface, runs in the s
 
 ### Vendor Routes
 
-- Select the item categories you want to sell: Books, Parchments, Equipment, Jewelry, Gems, Skins, and Skulls.
-- Treat Parchments as separate from Books, and Gems as separate from Jewelry.
+- Select the item categories you want to sell: Books, Equipment, Jewelry, Skins, and Skulls.
 - Treat Equipment as weapons, armor, shields, and clothing without jewelry. Vendors that buy the game's `Equipment` type also buy jewelry, so they appear under both Equipment and Jewelry.
+- Ignore parchment and gem buy types, since those are not selling categories in this app.
 - Show vendors per character, with clickable character filters for each exported report.
 - List every accepted item type for each vendor, including narrow restrictions such as `Metal Armor` or `Parchment`.
 - Set an optional minimum max-sell price per category, so vendors that pay too little for a single item are ignored. These values persist across restarts.
@@ -137,7 +137,7 @@ Versions follow `x.y.z`:
 - `y` changes for a new feature or major overhaul.
 - `z` changes for minor additions, tweaks, and fixes.
 
-The current release is `0.1.5`.
+The current release is `0.1.6`.
 
 ## Notes and limitations
 

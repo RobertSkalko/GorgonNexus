@@ -19,13 +19,6 @@ public static class SellCategoryCatalog
         },
         new VendorCategoryProfile
         {
-            Category = SellCategory.Parchments,
-            Name = "Parchments",
-            Description = "Blank parchment and writing supplies, separate from books",
-            VendorTypeKeywords = new[] { "Parchment" }
-        },
-        new VendorCategoryProfile
-        {
             Category = SellCategory.Gear,
             Name = "Equipment",
             Description = "Weapons, armor, shields, and clothing, but not jewelry",
@@ -44,13 +37,6 @@ public static class SellCategoryCatalog
             {
                 "Equipment", "Jewelry", "Amulet", "Ring", "Necklace"
             }
-        },
-        new VendorCategoryProfile
-        {
-            Category = SellCategory.Gems,
-            Name = "Gems",
-            Description = "Gems, crystals, and raw jewelry materials",
-            VendorTypeKeywords = new[] { "Gem", "Crystal", "MassiveCrystal" }
         },
         new VendorCategoryProfile
         {
