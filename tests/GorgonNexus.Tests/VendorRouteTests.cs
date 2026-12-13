@@ -331,7 +331,7 @@ public sealed class VendorRouteTests
         var route = FindRoute(result, "Roshun the Traitor");
         Assert.Equal("Equipment", route.AcceptedTypesDisplay);
         Assert.Contains(route.Offers, offer =>
-            offer.Category == SellCategory.Gear && offer.IsSelected);
+            offer.Category == SellCategory.Gear && offer.CategoryName == "Equipment" && offer.IsSelected);
         Assert.Contains(route.Offers, offer =>
             offer.Category == SellCategory.Jewelry && offer.IsSelected);
     }
@@ -437,7 +437,8 @@ public sealed class VendorRouteTests
 
         var route = FindRoute(result, "Tadion");
         Assert.Equal("Armor (Metal only), Metal Slab", route.AcceptedTypesDisplay);
-        Assert.Contains(route.Offers, offer => offer.Category == SellCategory.Gear);
+        Assert.Contains(route.Offers, offer =>
+            offer.Category == SellCategory.Gear && offer.CategoryName == "Equipment (Metal only)");
         Assert.DoesNotContain(route.Offers, offer => offer.Category == SellCategory.Jewelry);
     }
 
@@ -468,6 +469,8 @@ public sealed class VendorRouteTests
 
         var route = FindRoute(result, "Weaver");
         Assert.Equal("Armor (Cloth only), Clothing", route.AcceptedTypesDisplay);
+        Assert.Contains(route.Offers, offer =>
+            offer.Category == SellCategory.Gear && offer.CategoryName == "Equipment (Cloth only)");
     }
 
     [Fact]

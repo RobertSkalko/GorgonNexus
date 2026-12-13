@@ -295,7 +295,7 @@ public sealed class VendorRouteService
         return new VendorOffer
         {
             Category = profile.Category,
-            CategoryName = profile.Name,
+            CategoryName = FormatOfferName(profile, buyProfile.AcceptedTypes),
             IsSelected = isSelected,
             WeeklyPool = weeklyPool,
             MaxSaleValue = maxSaleValue,
@@ -372,18 +372,11 @@ public sealed class VendorRouteService
             return "everything";
         }
 
-        var restrictedArmor = acceptedTypes.Where(ArmorSubtypes.Contains).ToList();
-        var showsArmorRestriction = restrictedArmor.Count > 0 &&
-                                    !acceptedTypes.Any(BroadArmorTypes.Contains);
-
+        var armorMaterials = RestrictedArmorMaterials(acceptedTypes);
         var parts = new List<string>();
-        if (showsArmorRestriction)
+        if (armorMaterials is not null)
         {
-            var materials = restrictedArmor
-                .Select(type => type[..^"Armor".Length])
-                .Distinct(StringComparer.OrdinalIgnoreCase)
-                .OrderBy(value => value, StringComparer.OrdinalIgnoreCase);
-            parts.Add($"Armor ({string.Join(", ", materials)} only)");
+            parts.Add($"Armor ({armorMaterials} only)");
         }
 
         parts.AddRange(acceptedTypes
@@ -392,6 +385,37 @@ public sealed class VendorRouteService
             .Select(HumanizeType));
 
         return string.Join(", ", parts);
+    }
+
+    private static string FormatOfferName(
+        VendorCategoryProfile profile,
+        IReadOnlyList<string> acceptedTypes)
+    {
+        if (profile.Category != SellCategory.Gear)
+        {
+            return profile.Name;
+        }
+
+        var armorMaterials = RestrictedArmorMaterials(acceptedTypes);
+        return armorMaterials is null
+            ? profile.Name
+            : $"{profile.Name} ({armorMaterials} only)";
+    }
+
+    private static string? RestrictedArmorMaterials(IReadOnlyList<string> acceptedTypes)
+    {
+        var restrictedArmor = acceptedTypes.Where(ArmorSubtypes.Contains).ToList();
+        if (restrictedArmor.Count == 0 || acceptedTypes.Any(BroadArmorTypes.Contains))
+        {
+            return null;
+        }
+
+        return string.Join(
+            ", ",
+            restrictedArmor
+                .Select(type => type[..^"Armor".Length])
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .OrderBy(value => value, StringComparer.OrdinalIgnoreCase));
     }
 
     private static string HumanizeType(string type)
