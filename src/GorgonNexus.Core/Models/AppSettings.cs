@@ -42,3 +42,14 @@ public sealed class AppUpdateDownloadResult
     public string? Version { get; init; }
     public string Message { get; init; } = string.Empty;
 }
+
+public sealed class AppUpdateDownloadProgress
+{
+    public string? Version { get; init; }
+    public long BytesReceived { get; init; }
+    public long? TotalBytes { get; init; }
+
+    public double? Percent => TotalBytes is > 0
+        ? Math.Clamp(BytesReceived * 100d / TotalBytes.Value, 0, 100)
+        : null;
+}

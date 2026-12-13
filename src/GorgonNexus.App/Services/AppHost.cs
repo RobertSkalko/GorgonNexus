@@ -196,6 +196,7 @@ public sealed class AppHost : IDisposable
     }
 
     public async Task<AppUpdateDownloadResult> DownloadAppUpdateAsync(
+        IProgress<AppUpdateDownloadProgress>? progress = null,
         CancellationToken cancellationToken = default)
     {
         if (AppUpdateCheck is null)
@@ -207,7 +208,7 @@ public sealed class AppHost : IDisposable
             };
         }
 
-        return await AppUpdateService.DownloadAsync(AppUpdateCheck, cancellationToken);
+        return await AppUpdateService.DownloadAsync(AppUpdateCheck, progress, cancellationToken);
     }
 
     public void ApplyAppUpdate(string stagedExecutable) =>

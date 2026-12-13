@@ -76,6 +76,7 @@ public sealed class AppUpdateService
 
     public async Task<AppUpdateDownloadResult> DownloadAsync(
         AppUpdateCheck check,
+        IProgress<AppUpdateDownloadProgress>? progress = null,
         CancellationToken cancellationToken = default)
     {
         if (!check.UpdateAvailable || string.IsNullOrWhiteSpace(check.AssetUrl) ||
@@ -101,12 +102,36 @@ public sealed class AppUpdateService
 
         try
         {
-            using var response = await Client.GetAsync(check.AssetUrl, cancellationToken);
+            using var response = await Client.GetAsync(
+                check.AssetUrl,
+                HttpCompletionOption.ResponseHeadersRead,
+                cancellationToken);
             response.EnsureSuccessStatusCode();
+
+            var totalBytes = response.Content.Headers.ContentLength;
+            progress?.Report(new AppUpdateDownloadProgress
+            {
+                Version = check.LatestVersion,
+                TotalBytes = totalBytes
+            });
+
+            var buffer = new byte[81920];
+            long received = 0;
             await using (var source = await response.Content.ReadAsStreamAsync(cancellationToken))
             await using (var target = File.Create(downloadPath))
             {
-                await source.CopyToAsync(target, cancellationToken);
+                int read;
+                while ((read = await source.ReadAsync(buffer, cancellationToken)) > 0)
+                {
+                    await target.WriteAsync(buffer.AsMemory(0, read), cancellationToken);
+                    received += read;
+                    progress?.Report(new AppUpdateDownloadProgress
+                    {
+                        Version = check.LatestVersion,
+                        BytesReceived = received,
+                        TotalBytes = totalBytes
+                    });
+                }
             }
 
             var executable = downloadPath;

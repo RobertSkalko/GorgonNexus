@@ -36,6 +36,7 @@ public partial class MainWindow : Window
         _tray.ExitRequested += (_, _) => ExitApplication();
 
         _viewModel.ExitRequested += (_, _) => ExitApplication();
+        _viewModel.UpdateAttentionRequested += OnUpdateAttentionRequested;
         _viewModel.WorkOrders.PickerRequested += OnWorkOrderPickerRequested;
         Closing += OnClosing;
         Loaded += OnLoaded;
@@ -194,6 +195,38 @@ public partial class MainWindow : Window
         Hide();
     }
 
+    private void OnUpdateAttentionRequested(object? sender, UpdateAttentionEventArgs e)
+    {
+        _tray.ShowBalloon(e.Title, e.Message);
+
+        if (!IsVisible || WindowState == WindowState.Minimized)
+        {
+            ShowFromTray();
+        }
+
+        FlashWindow();
+    }
+
+    private void FlashWindow()
+    {
+        var handle = new WindowInteropHelper(this).Handle;
+        if (handle == IntPtr.Zero)
+        {
+            return;
+        }
+
+        var info = new FlashWindowInfo
+        {
+            cbSize = (uint)Marshal.SizeOf<FlashWindowInfo>(),
+            hwnd = handle,
+            dwFlags = 0x00000003 | 0x0000000C,
+            uCount = 6,
+            dwTimeout = 0
+        };
+
+        FlashWindowEx(ref info);
+    }
+
     private void ShowFromTray()
     {
         Show();
@@ -275,9 +308,22 @@ public partial class MainWindow : Window
         public NativePoint ptMaxTrackSize;
     }
 
+    [StructLayout(LayoutKind.Sequential)]
+    private struct FlashWindowInfo
+    {
+        public uint cbSize;
+        public IntPtr hwnd;
+        public uint dwFlags;
+        public uint uCount;
+        public uint dwTimeout;
+    }
+
     [DllImport("user32.dll")]
     private static extern IntPtr MonitorFromWindow(IntPtr hwnd, int flags);
 
     [DllImport("user32.dll", CharSet = CharSet.Auto)]
     private static extern bool GetMonitorInfo(IntPtr monitor, ref MonitorInfo info);
+
+    [DllImport("user32.dll")]
+    private static extern bool FlashWindowEx(ref FlashWindowInfo info);
 }

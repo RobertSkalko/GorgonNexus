@@ -12,6 +12,7 @@ public sealed class MainViewModel : ObservableObject
     private readonly AppHost _host;
     private readonly DispatcherTimer _reportTimer;
     private readonly DispatcherTimer _backgroundTimer;
+    private readonly DispatcherTimer _updateRestartTimer;
     private NavItemViewModel? _selectedNav;
     private object? _currentPage;
     private string _statusText = "Starting";
@@ -22,6 +23,16 @@ public sealed class MainViewModel : ObservableObject
     private int _readyWorkOrderCharacters;
     private int _fullyResetCharacters;
     private bool _isNotificationOpen;
+    private string? _stagedUpdateExecutable;
+    private int _updateRestartSeconds;
+    private bool _isUpdateBannerVisible;
+    private string _updateBannerTitle = string.Empty;
+    private string _updateBannerDetail = string.Empty;
+    private double _updateProgressValue;
+    private bool _isUpdateProgressVisible;
+    private bool _isUpdateProgressIndeterminate;
+    private bool _isUpdateActionVisible;
+    private string _updateActionText = "Install now";
 
     public MainViewModel(AppHost host)
     {
@@ -57,9 +68,16 @@ public sealed class MainViewModel : ObservableObject
         };
         _backgroundTimer.Tick += async (_, _) => await RefreshAllAsync(checkGameData: true);
 
+        _updateRestartTimer = new DispatcherTimer
+        {
+            Interval = TimeSpan.FromSeconds(1)
+        };
+        _updateRestartTimer.Tick += (_, _) => OnUpdateRestartTick();
+
         RefreshCommand = new AsyncRelayCommand(() => RefreshAllAsync(checkGameData: false));
         UpdateGameDataCommand = new AsyncRelayCommand(UpdateGameDataAsync);
         CheckAppUpdateCommand = new AsyncRelayCommand(() => CheckAppUpdateAsync(false));
+        InstallUpdateCommand = new AsyncRelayCommand(InstallUpdateAsync);
         DismissAlertsCommand = new RelayCommand(DismissAlerts);
         ShowWorkOrdersCommand = new RelayCommand(() =>
         {
@@ -179,6 +197,54 @@ public sealed class MainViewModel : ObservableObject
         set => SetProperty(ref _isNotificationOpen, value);
     }
 
+    public bool IsUpdateBannerVisible
+    {
+        get => _isUpdateBannerVisible;
+        private set => SetProperty(ref _isUpdateBannerVisible, value);
+    }
+
+    public string UpdateBannerTitle
+    {
+        get => _updateBannerTitle;
+        private set => SetProperty(ref _updateBannerTitle, value);
+    }
+
+    public string UpdateBannerDetail
+    {
+        get => _updateBannerDetail;
+        private set => SetProperty(ref _updateBannerDetail, value);
+    }
+
+    public double UpdateProgressValue
+    {
+        get => _updateProgressValue;
+        private set => SetProperty(ref _updateProgressValue, value);
+    }
+
+    public bool IsUpdateProgressVisible
+    {
+        get => _isUpdateProgressVisible;
+        private set => SetProperty(ref _isUpdateProgressVisible, value);
+    }
+
+    public bool IsUpdateProgressIndeterminate
+    {
+        get => _isUpdateProgressIndeterminate;
+        private set => SetProperty(ref _isUpdateProgressIndeterminate, value);
+    }
+
+    public bool IsUpdateActionVisible
+    {
+        get => _isUpdateActionVisible;
+        private set => SetProperty(ref _isUpdateActionVisible, value);
+    }
+
+    public string UpdateActionText
+    {
+        get => _updateActionText;
+        private set => SetProperty(ref _updateActionText, value);
+    }
+
     public bool HasAlerts => Alerts.Count > 0;
     public string AlertCountText => $"{Alerts.Count} alert{(Alerts.Count == 1 ? string.Empty : "s")}";
     public string AlertBadgeText => Alerts.Count > 9 ? "9+" : Alerts.Count.ToString();
@@ -186,12 +252,14 @@ public sealed class MainViewModel : ObservableObject
     public ICommand RefreshCommand { get; }
     public ICommand UpdateGameDataCommand { get; }
     public ICommand CheckAppUpdateCommand { get; }
+    public ICommand InstallUpdateCommand { get; }
     public ICommand DismissAlertsCommand { get; }
     public ICommand ShowWorkOrdersCommand { get; }
     public ICommand ShowVendorRoutesCommand { get; }
     public ICommand ExitCommand { get; }
 
     public event EventHandler? ExitRequested;
+    public event EventHandler<UpdateAttentionEventArgs>? UpdateAttentionRequested;
 
     public async Task InitializeAsync()
     {
@@ -301,30 +369,184 @@ public sealed class MainViewModel : ObservableObject
             if (!check.UpdateAvailable)
             {
                 StatusText = $"Gorgon Nexus {check.CurrentVersion} is current";
+                HideUpdateBanner();
                 return;
             }
 
             StatusText = $"Gorgon Nexus {check.LatestVersion} is available";
+            _stagedUpdateExecutable = null;
 
             if (autoInstall && _host.SettingsService.Settings.AutoUpdateApp)
             {
-                var download = await _host.DownloadAppUpdateAsync();
-                if (download.Downloaded && download.StagedExecutable is not null)
-                {
-                    StatusText = $"Installing Gorgon Nexus {download.Version}";
-                    _host.ApplyAppUpdate(download.StagedExecutable);
-                    ExitRequested?.Invoke(this, EventArgs.Empty);
-                }
-                else
-                {
-                    StatusText = download.Message;
-                }
+                ShowUpdateBanner(
+                    $"Gorgon Nexus {check.LatestVersion} is available",
+                    "Starting the update download now.");
+                RaiseUpdateAttention(
+                    $"Gorgon Nexus {check.LatestVersion} is available",
+                    "Gorgon Nexus is downloading the update and will restart when it is ready.");
+                await DownloadUpdateAsync(check.LatestVersion);
+                return;
             }
+
+            ShowUpdateBanner(
+                $"Gorgon Nexus {check.LatestVersion} is available",
+                "Install the update to restart with the new version.");
+            SetUpdateAction("Install now", true);
         }
         catch (Exception error)
         {
             StatusText = $"Update check failed: {error.Message}";
         }
+    }
+
+    private async Task InstallUpdateAsync()
+    {
+        if (_stagedUpdateExecutable is not null)
+        {
+            ApplyStagedUpdate();
+            return;
+        }
+
+        var check = _host.AppUpdateCheck;
+        if (check is null || !check.UpdateAvailable)
+        {
+            StatusText = "No app update is available";
+            return;
+        }
+
+        ShowUpdateBanner(
+            $"Gorgon Nexus {check.LatestVersion} is available",
+            "Starting the update download now.");
+        RaiseUpdateAttention(
+            $"Gorgon Nexus {check.LatestVersion}",
+            "Downloading the update now. Gorgon Nexus will restart when it is ready.");
+        await DownloadUpdateAsync(check.LatestVersion);
+    }
+
+    private async Task DownloadUpdateAsync(string? version)
+    {
+        _updateRestartTimer.Stop();
+        UpdateProgressValue = 0;
+        IsUpdateProgressVisible = true;
+        IsUpdateProgressIndeterminate = true;
+        SetUpdateAction("Installing", false);
+        UpdateBannerDetail = "Connecting to GitHub";
+        StatusText = $"Downloading Gorgon Nexus {version}";
+
+        var progress = new Progress<AppUpdateDownloadProgress>(value =>
+        {
+            if (value.Percent is double percent)
+            {
+                IsUpdateProgressIndeterminate = false;
+                UpdateProgressValue = percent;
+                UpdateBannerDetail =
+                    $"Downloading {FormatBytes(value.BytesReceived)} of {FormatBytes(value.TotalBytes ?? 0)} ({percent:0}%)";
+            }
+            else
+            {
+                UpdateBannerDetail = $"Downloading {FormatBytes(value.BytesReceived)}";
+            }
+        });
+
+        var download = await _host.DownloadAppUpdateAsync(progress);
+        if (!download.Downloaded || download.StagedExecutable is null)
+        {
+            IsUpdateProgressVisible = false;
+            IsUpdateProgressIndeterminate = false;
+            UpdateBannerTitle = $"Gorgon Nexus {version} could not be installed";
+            UpdateBannerDetail = download.Message;
+            SetUpdateAction("Retry", true);
+            StatusText = download.Message;
+            return;
+        }
+
+        _stagedUpdateExecutable = download.StagedExecutable;
+        IsUpdateProgressIndeterminate = false;
+        UpdateProgressValue = 100;
+        IsUpdateProgressVisible = false;
+        UpdateBannerTitle = $"Gorgon Nexus {version} is ready";
+        SetUpdateAction("Restart now", true);
+        _updateRestartSeconds = 10;
+        UpdateBannerDetail = $"Restarting in {_updateRestartSeconds} seconds to finish installing.";
+        StatusText = $"Installing Gorgon Nexus {version}";
+        _updateRestartTimer.Start();
+        RaiseUpdateAttention(
+            $"Gorgon Nexus {version} is ready",
+            $"Restarting in {_updateRestartSeconds} seconds to finish the update.");
+    }
+
+    private void OnUpdateRestartTick()
+    {
+        _updateRestartSeconds--;
+        if (_updateRestartSeconds <= 0)
+        {
+            ApplyStagedUpdate();
+            return;
+        }
+
+        UpdateBannerDetail = $"Restarting in {_updateRestartSeconds} seconds to finish installing.";
+    }
+
+    private void ApplyStagedUpdate()
+    {
+        _updateRestartTimer.Stop();
+        var executable = _stagedUpdateExecutable;
+        if (executable is null)
+        {
+            return;
+        }
+
+        _stagedUpdateExecutable = null;
+        StatusText = "Restarting to install the update";
+        _host.ApplyAppUpdate(executable);
+        ExitRequested?.Invoke(this, EventArgs.Empty);
+    }
+
+    private void ShowUpdateBanner(string title, string detail)
+    {
+        UpdateBannerTitle = title;
+        UpdateBannerDetail = detail;
+        IsUpdateBannerVisible = true;
+    }
+
+    private void HideUpdateBanner()
+    {
+        _updateRestartTimer.Stop();
+        _stagedUpdateExecutable = null;
+        IsUpdateBannerVisible = false;
+        IsUpdateProgressVisible = false;
+        IsUpdateProgressIndeterminate = false;
+        IsUpdateActionVisible = false;
+        UpdateProgressValue = 0;
+    }
+
+    private void SetUpdateAction(string text, bool visible)
+    {
+        UpdateActionText = text;
+        IsUpdateActionVisible = visible;
+    }
+
+    private void RaiseUpdateAttention(string title, string message) =>
+        UpdateAttentionRequested?.Invoke(this, new UpdateAttentionEventArgs(title, message));
+
+    private static string FormatBytes(long bytes)
+    {
+        if (bytes >= 1024L * 1024 * 1024)
+        {
+            return $"{bytes / (1024d * 1024 * 1024):0.0} GB";
+        }
+
+        if (bytes >= 1024 * 1024)
+        {
+            return $"{bytes / (1024d * 1024):0.0} MB";
+        }
+
+        if (bytes >= 1024)
+        {
+            return $"{bytes / 1024d:0} KB";
+        }
+
+        return $"{bytes} B";
     }
 
     private void UpdateFromHost()
@@ -412,4 +634,16 @@ public sealed class MainViewModel : ObservableObject
     {
         Settings.LoadFromSettings();
     }
+}
+
+public sealed class UpdateAttentionEventArgs : EventArgs
+{
+    public UpdateAttentionEventArgs(string title, string message)
+    {
+        Title = title;
+        Message = message;
+    }
+
+    public string Title { get; }
+    public string Message { get; }
 }

@@ -46,6 +46,14 @@ public sealed class TrayService : IDisposable
         _notifyIcon.Visible = true;
     }
 
+    public void ShowBalloon(string title, string message)
+    {
+        _notifyIcon.BalloonTipTitle = title;
+        _notifyIcon.BalloonTipText = message;
+        _notifyIcon.BalloonTipIcon = Forms.ToolTipIcon.Info;
+        _notifyIcon.ShowBalloonTip(10000);
+    }
+
     public void Dispose()
     {
         _notifyIcon.Visible = false;
