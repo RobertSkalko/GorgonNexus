@@ -220,17 +220,23 @@ public sealed class AppUpdateService
         var candidates = assets
             .Where(asset => !string.IsNullOrWhiteSpace(asset.BrowserDownloadUrl))
             .Where(asset => !asset.Name.Contains("source", StringComparison.OrdinalIgnoreCase))
+            .Where(asset => !IsInstallerAsset(asset.Name))
             .Where(asset => !asset.Name.EndsWith(".pdb", StringComparison.OrdinalIgnoreCase))
             .Where(asset => !asset.Name.EndsWith(".sha256", StringComparison.OrdinalIgnoreCase))
             .ToList();
 
         return candidates
-            .OrderByDescending(asset => asset.Name.EndsWith(".exe", StringComparison.OrdinalIgnoreCase))
+            .OrderByDescending(asset => string.Equals(asset.Name, "GorgonNexus.exe", StringComparison.OrdinalIgnoreCase))
+            .ThenByDescending(asset => asset.Name.EndsWith(".exe", StringComparison.OrdinalIgnoreCase))
             .ThenByDescending(asset => asset.Name.Contains("win", StringComparison.OrdinalIgnoreCase))
             .ThenByDescending(asset => asset.Name.Contains("x64", StringComparison.OrdinalIgnoreCase))
             .ThenByDescending(asset => asset.Name.EndsWith(".zip", StringComparison.OrdinalIgnoreCase))
             .FirstOrDefault();
     }
+
+    private static bool IsInstallerAsset(string name) =>
+        name.Contains("setup", StringComparison.OrdinalIgnoreCase) ||
+        name.Contains("installer", StringComparison.OrdinalIgnoreCase);
 
     private static int CompareVersions(string left, string right)
     {

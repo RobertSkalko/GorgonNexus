@@ -91,11 +91,21 @@ Old data versions are removed after a successful update. Downloads run in a temp
 
 ### Application
 
-GitHub Releases support is configured in Settings with an owner and repository. The latest release is read from the GitHub Releases API.
+Gorgon Nexus checks `RobertSkalko/GorgonNexus` on GitHub Releases by default. The owner and repository can be changed in Settings; leaving either field blank falls back to the official repository.
 
-For self-updates to work, the release must include a Windows executable asset, preferably named `GorgonNexus.exe`. A `.zip` asset containing `GorgonNexus.exe` also works. The release tag must use semantic versioning such as `v0.1.1`; the app compares that tag against its own version.
+The latest release is read from the GitHub Releases API. For self-updates to work, the release must include the portable `GorgonNexus.exe` asset. A `.zip` asset containing `GorgonNexus.exe` also works, and installer packages are skipped. The release tag must use semantic versioning such as `v0.1.7`; the app compares that tag against its own version.
 
-After downloading an update, the app stages the executable under `%LOCALAPPDATA%\GorgonNexus\Updates` and uses a small restart script to replace the running executable and relaunch the app.
+After downloading an update, the app stages the executable under `%LOCALAPPDATA%\GorgonNexus\Updates` and uses a small restart script to replace the running executable and relaunch the app. The installer places the app in `%LOCALAPPDATA%\Programs\GorgonNexus`, so self-updates do not need administrator rights.
+
+### Release page
+
+Each GitHub release provides:
+
+- `GorgonNexus.exe`: portable single-file build that also feeds the in-app updater.
+- `GorgonNexus-{version}-win-x64.zip`: the same executable in a zip archive.
+- `GorgonNexusSetup-{version}.exe`: per-user installer with Start Menu and optional desktop shortcuts.
+
+Pushing a tag such as `v0.1.7` runs `.github/workflows/release.yml`, which builds, tests, packages, and publishes the release assets automatically.
 
 ## Build
 
@@ -121,6 +131,24 @@ dotnet publish src\GorgonNexus.App\GorgonNexus.App.csproj -c Release -r win-x64 
 
 The resulting `GorgonNexus.exe` can be uploaded as a GitHub release asset.
 
+Installer build, after [Inno Setup 6](https://jrsoftware.org/isinfo.php) is installed:
+
+```powershell
+dotnet publish src\GorgonNexus.App\GorgonNexus.App.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o publish\win-x64
+& "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" installer\GorgonNexus.iss
+```
+
+The installer is written to `artifacts\GorgonNexusSetup-{version}.exe`.
+
+To publish a release, push a tag that matches the version in `Directory.Build.props`:
+
+```powershell
+git tag v0.1.7
+git push origin master --tags
+```
+
+GitHub Actions then builds, tests, and attaches the portable executable, the portable zip, and the installer to the release.
+
 ## Project layout
 
 - `src/GorgonNexus.Core`: shared API, game models, CDN updates, settings, exports, and app updates.
@@ -137,7 +165,7 @@ Versions follow `x.y.z`:
 - `y` changes for a new feature or major overhaul.
 - `z` changes for minor additions, tweaks, and fixes.
 
-The current release is `0.1.6`.
+The current release is `0.1.7`.
 
 ## Notes and limitations
 

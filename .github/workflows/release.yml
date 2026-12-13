@@ -1,0 +1,87 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag, for example v0.1.7"
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: windows-latest
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "9.0.x"
+
+      - name: Resolve version
+        id: version
+        shell: pwsh
+        run: |
+          [xml]$props = Get-Content -Raw Directory.Build.props
+          $version = ([string]$props.Project.PropertyGroup.Version).Trim()
+          $tag = "${{ github.event.inputs.tag }}"
+          if ([string]::IsNullOrWhiteSpace($tag)) {
+            $tag = "${{ github.ref_name }}"
+          }
+          if ($tag -ne "v$version") {
+            throw "Tag '$tag' does not match Directory.Build.props version '$version'."
+          }
+          "version=$version" >> $env:GITHUB_OUTPUT
+
+      - name: Restore
+        run: dotnet restore GorgonNexus.sln
+
+      - name: Build
+        run: dotnet build GorgonNexus.sln -c Release --no-restore
+
+      - name: Test
+        run: dotnet test GorgonNexus.sln -c Release --no-build
+
+      - name: Publish
+        run: dotnet publish src/GorgonNexus.App/GorgonNexus.App.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o publish/win-x64
+
+      - name: Package portable zip
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force artifacts | Out-Null
+          Compress-Archive -Path publish/win-x64/GorgonNexus.exe -DestinationPath "artifacts/GorgonNexus-${{ steps.version.outputs.version }}-win-x64.zip"
+
+      - name: Install Inno Setup
+        run: choco install innosetup --no-progress -y
+
+      - name: Build installer
+        shell: pwsh
+        run: |
+          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" "/DMyAppVersion=${{ steps.version.outputs.version }}" "installer\GorgonNexus.iss"
+
+      - name: Publish release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          $tag = "v${{ steps.version.outputs.version }}"
+          $assets = @(
+            "publish/win-x64/GorgonNexus.exe#Portable executable",
+            "artifacts/GorgonNexus-${{ steps.version.outputs.version }}-win-x64.zip#Portable zip",
+            "artifacts/GorgonNexusSetup-${{ steps.version.outputs.version }}.exe#Per-user installer"
+          )
+          gh release view $tag --json tagName *> $null
+          if ($LASTEXITCODE -eq 0) {
+            gh release upload $tag @assets --clobber
+          }
+          else {
+            gh release create $tag @assets --title "Gorgon Nexus ${{ steps.version.outputs.version }}" --generate-notes
+          }

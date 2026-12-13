@@ -2,14 +2,17 @@ namespace GorgonNexus.Core.Models;
 
 public sealed class AppSettings
 {
+    public const string DefaultUpdateOwner = "RobertSkalko";
+    public const string DefaultUpdateRepository = "GorgonNexus";
+
     public string GameFolder { get; set; } = string.Empty;
     public bool AutoUpdateGameData { get; set; } = true;
     public bool AutoUpdateApp { get; set; } = true;
     public bool MinimizeToTray { get; set; } = true;
     public bool StartMaximized { get; set; } = true;
     public bool StartMinimized { get; set; }
-    public string UpdateOwner { get; set; } = string.Empty;
-    public string UpdateRepository { get; set; } = string.Empty;
+    public string UpdateOwner { get; set; } = DefaultUpdateOwner;
+    public string UpdateRepository { get; set; } = DefaultUpdateRepository;
     public int VendorMoneyThreshold { get; set; } = 3000;
     public Dictionary<string, bool> VendorCategorySelections { get; set; } = new();
     public Dictionary<string, int> VendorCategoryMinimums { get; set; } = new();

@@ -88,6 +88,16 @@ public sealed class SettingsService
 
         settings.UpdateOwner = settings.UpdateOwner?.Trim() ?? string.Empty;
         settings.UpdateRepository = settings.UpdateRepository?.Trim() ?? string.Empty;
+
+        if (string.IsNullOrWhiteSpace(settings.UpdateOwner))
+        {
+            settings.UpdateOwner = AppSettings.DefaultUpdateOwner;
+        }
+
+        if (string.IsNullOrWhiteSpace(settings.UpdateRepository))
+        {
+            settings.UpdateRepository = AppSettings.DefaultUpdateRepository;
+        }
         settings.TrackedWorkOrders ??= new List<string>();
         settings.VendorCategorySelections ??= new Dictionary<string, bool>();
         settings.VendorCategoryMinimums ??= new Dictionary<string, int>();
