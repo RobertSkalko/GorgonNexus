@@ -39,7 +39,7 @@ The app is built with C# and WPF on .NET 9, uses a dark interface, runs in the s
 - Treat Equipment as weapons, armor, shields, and clothing without jewelry. Vendors that buy the game's `Equipment` type also buy jewelry, so they appear under both Equipment and Jewelry.
 - Ignore parchment and gem buy types, since those are not selling categories in this app.
 - Show vendors per character, with clickable character filters for each exported report.
-- List every accepted item type for each vendor, including narrow restrictions such as `Metal Armor` or `Parchment`.
+- List every accepted item type for each vendor, including narrow restrictions such as `Metal Armor` or `Parchment`. Armor-only vendors are shown as `Armor (Metal only)`, `Armor (Cloth only)`, or `Armor (Leather only)`.
 - Set an optional minimum max-sell price per category, so vendors that pay too little for a single item are ignored. These values persist across restarts.
 - Derive each vendor's max sell price per item from its weekly council pool and accepted item types, then apply the character's `NPC_MOD_MAXSALESVALUE` bonus.
 - Set a minimum vendor money threshold, defaulting to 3,000 councils.
@@ -71,7 +71,7 @@ The app is built with C# and WPF on .NET 9, uses a dark interface, runs in the s
 
 ## Tray behavior
 
-Closing the main window hides the app to the system tray by default. Use the tray icon to restore the window or exit the app. This behavior can be changed in Settings, along with the option to start minimized.
+Closing the main window hides the app to the system tray by default. Use the tray icon to restore the window or exit the app. Restoring keeps the window in the state it had before hiding, including maximized. This behavior can be changed in Settings, along with the option to start minimized.
 
 Gorgon Nexus does not use Windows toast or tray balloon notifications. Work-order alerts stay inside the app and are surfaced by the highlighted notification button in the header. Click the button to read or dismiss the alerts.
 
@@ -93,7 +93,7 @@ Old data versions are removed after a successful update. Downloads run in a temp
 
 Gorgon Nexus checks `RobertSkalko/GorgonNexus` on GitHub Releases by default. The owner and repository can be changed in Settings; leaving either field blank falls back to the official repository.
 
-The latest release is read from the GitHub Releases API. For self-updates to work, the release must include the portable `GorgonNexus.exe` asset. A `.zip` asset containing `GorgonNexus.exe` also works, and installer packages are skipped. The release tag must use semantic versioning such as `v0.1.7`; the app compares that tag against its own version.
+The latest release is read from the GitHub Releases API. For self-updates to work, the release must include the portable `GorgonNexus.exe` asset. A `.zip` asset containing `GorgonNexus.exe` also works, and installer packages are skipped. The release tag must use semantic versioning such as `v0.1.8`; the app compares that tag against its own version.
 
 After downloading an update, the app stages the executable under `%LOCALAPPDATA%\GorgonNexus\Updates` and uses a small restart script to replace the running executable and relaunch the app. The installer places the app in `%LOCALAPPDATA%\Programs\GorgonNexus`, so self-updates do not need administrator rights.
 
@@ -105,7 +105,7 @@ Each GitHub release provides:
 - `GorgonNexus-{version}-win-x64.zip`: the same executable in a zip archive.
 - `GorgonNexusSetup-{version}.exe`: per-user installer with Start Menu and optional desktop shortcuts.
 
-Pushing a tag such as `v0.1.7` runs `.github/workflows/release.yml`, which builds, tests, packages, and publishes the release assets automatically.
+Pushing a tag such as `v0.1.8` runs `.github/workflows/release.yml`, which builds, tests, packages, and publishes the release assets automatically.
 
 ## Build
 
@@ -143,7 +143,7 @@ The installer is written to `artifacts\GorgonNexusSetup-{version}.exe`.
 To publish a release, push a tag that matches the version in `Directory.Build.props`:
 
 ```powershell
-git tag v0.1.7
+git tag v0.1.8
 git push origin master --tags
 ```
 
@@ -165,7 +165,7 @@ Versions follow `x.y.z`:
 - `y` changes for a new feature or major overhaul.
 - `z` changes for minor additions, tweaks, and fixes.
 
-The current release is `0.1.7`.
+The current release is `0.1.8`.
 
 ## Notes and limitations
 

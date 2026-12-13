@@ -436,9 +436,38 @@ public sealed class VendorRouteTests
             Now);
 
         var route = FindRoute(result, "Tadion");
-        Assert.Equal("Metal Armor, Metal Slab", route.AcceptedTypesDisplay);
+        Assert.Equal("Armor (Metal only), Metal Slab", route.AcceptedTypesDisplay);
         Assert.Contains(route.Offers, offer => offer.Category == SellCategory.Gear);
         Assert.DoesNotContain(route.Offers, offer => offer.Category == SellCategory.Jewelry);
+    }
+
+    [Fact]
+    public void ClothArmorVendor_ShowsArmorRestriction()
+    {
+        var service = new VendorRouteService();
+        var character = TestData.BuildCharacter(
+            "Ana",
+            35,
+            npcs: new[]
+            {
+                new KeyValuePair<string, NpcFavor>(
+                    "npc_weaver",
+                    new NpcFavor { FavorLevel = "Friends" })
+            });
+        var scan = new CharacterScanResult { Characters = new[] { character } };
+
+        var result = service.Build(
+            TestData.BuildSnapshot(),
+            scan,
+            new VendorRouteQuery
+            {
+                Categories = new HashSet<SellCategory> { SellCategory.Gear },
+                MinimumVendorMoney = 0
+            },
+            Now);
+
+        var route = FindRoute(result, "Weaver");
+        Assert.Equal("Armor (Cloth only), Clothing", route.AcceptedTypesDisplay);
     }
 
     [Fact]

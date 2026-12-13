@@ -20,6 +20,7 @@ public partial class MainWindow : Window
     private readonly MainViewModel _viewModel;
     private readonly TrayService _tray;
     private bool _allowClose;
+    private WindowState _restoreState = WindowState.Normal;
 
     public MainWindow(MainViewModel viewModel, AppHost host)
     {
@@ -48,6 +49,7 @@ public partial class MainWindow : Window
             WindowState = WindowState.Maximized;
         }
 
+        _restoreState = WindowState;
         UpdateWindowStateVisuals();
     }
 
@@ -69,6 +71,11 @@ public partial class MainWindow : Window
 
     private void OnStateChanged(object? sender, EventArgs e)
     {
+        if (WindowState != WindowState.Minimized)
+        {
+            _restoreState = WindowState;
+        }
+
         UpdateWindowStateVisuals();
     }
 
@@ -190,7 +197,11 @@ public partial class MainWindow : Window
     private void ShowFromTray()
     {
         Show();
-        WindowState = WindowState.Normal;
+        if (WindowState == WindowState.Minimized)
+        {
+            WindowState = _restoreState;
+        }
+
         Activate();
         Topmost = true;
         Topmost = false;

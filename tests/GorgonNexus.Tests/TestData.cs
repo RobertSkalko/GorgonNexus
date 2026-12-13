@@ -184,6 +184,24 @@ internal static class TestData
                         }
                     }
                 }
+            },
+            ["npc_weaver"] = new()
+            {
+                Key = "npc_weaver",
+                Name = "Weaver",
+                AreaName = "AreaSerbule",
+                Services = new List<NpcService>
+                {
+                    new()
+                    {
+                        Type = "Store",
+                        CapIncreases = new List<string>
+                        {
+                            "Neutral:4000:ClothArmor,Clothing",
+                            "Friends:8000:ClothArmor,Clothing"
+                        }
+                    }
+                }
             }
         };
 
