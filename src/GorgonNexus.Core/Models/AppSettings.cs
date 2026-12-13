@@ -11,6 +11,8 @@ public sealed class AppSettings
     public string UpdateOwner { get; set; } = string.Empty;
     public string UpdateRepository { get; set; } = string.Empty;
     public int VendorMoneyThreshold { get; set; } = 3000;
+    public Dictionary<string, bool> VendorCategorySelections { get; set; } = new();
+    public Dictionary<string, int> VendorCategoryMinimums { get; set; } = new();
     public List<string> TrackedWorkOrders { get; set; } = new();
     public DateTimeOffset? LastGameDataCheckUtc { get; set; }
     public DateTimeOffset? LastAppUpdateCheckUtc { get; set; }

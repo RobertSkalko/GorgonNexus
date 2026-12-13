@@ -185,8 +185,7 @@ public sealed class VendorRouteTests
             },
             Now);
 
-        var route = Assert.Single(result.Zones.SelectMany(zone => zone.Routes));
-        Assert.Equal("Elune", route.NpcName);
+        var route = FindRoute(result, "Elune");
         Assert.Equal(4500, route.VendorMoneyAvailable);
         Assert.Equal("Casino", route.AreaName);
     }
@@ -299,4 +298,254 @@ public sealed class VendorRouteTests
         Assert.Equal(1, reset.ActiveTimers);
         Assert.Equal(new DateTimeOffset(2026, 1, 12, 0, 0, 0, TimeSpan.Zero), reset.NextResetUtc);
     }
+
+    [Fact]
+    public void EquipmentVendor_MatchesGearAndJewelry()
+    {
+        var service = new VendorRouteService();
+        var character = TestData.BuildCharacter(
+            "Ana",
+            35,
+            npcs: new[]
+            {
+                new KeyValuePair<string, NpcFavor>(
+                    "npc_roshun",
+                    new NpcFavor { FavorLevel = "CloseFriends" })
+            });
+        var scan = new CharacterScanResult { Characters = new[] { character } };
+
+        var result = service.Build(
+            TestData.BuildSnapshot(),
+            scan,
+            new VendorRouteQuery
+            {
+                Categories = new HashSet<SellCategory>
+                {
+                    SellCategory.Gear,
+                    SellCategory.Jewelry
+                },
+                MinimumVendorMoney = 0
+            },
+            Now);
+
+        var route = FindRoute(result, "Roshun the Traitor");
+        Assert.Equal("Equipment", route.AcceptedTypesDisplay);
+        Assert.Contains(route.Offers, offer =>
+            offer.Category == SellCategory.Gear && offer.IsSelected);
+        Assert.Contains(route.Offers, offer =>
+            offer.Category == SellCategory.Jewelry && offer.IsSelected);
+    }
+
+    [Fact]
+    public void ParchmentVendor_DoesNotMatchBooks()
+    {
+        var service = new VendorRouteService();
+        var character = TestData.BuildCharacter(
+            "Ana",
+            35,
+            npcs: new[]
+            {
+                new KeyValuePair<string, NpcFavor>(
+                    "npc_sammie",
+                    new NpcFavor { FavorLevel = "Friends" })
+            });
+        var scan = new CharacterScanResult { Characters = new[] { character } };
+
+        var result = service.Build(
+            TestData.BuildSnapshot(),
+            scan,
+            new VendorRouteQuery
+            {
+                Categories = new HashSet<SellCategory>
+                {
+                    SellCategory.Books,
+                    SellCategory.Parchments,
+                    SellCategory.Gear,
+                    SellCategory.Jewelry
+                },
+                MinimumVendorMoney = 0
+            },
+            Now);
+
+        var route = FindRoute(result, "Sammie Grimspine");
+        Assert.Contains(route.Offers, offer => offer.Category == SellCategory.Parchments);
+        Assert.Contains(route.Offers, offer => offer.Category == SellCategory.Gear);
+        Assert.Contains(route.Offers, offer => offer.Category == SellCategory.Jewelry);
+        Assert.DoesNotContain(route.Offers, offer => offer.Category == SellCategory.Books);
+    }
+
+    [Fact]
+    public void GemVendor_DoesNotMatchJewelry()
+    {
+        var service = new VendorRouteService();
+        var character = TestData.BuildCharacter(
+            "Ana",
+            35,
+            npcs: new[]
+            {
+                new KeyValuePair<string, NpcFavor>(
+                    "npc_fazzi",
+                    new NpcFavor { FavorLevel = "Friends" })
+            });
+        var scan = new CharacterScanResult { Characters = new[] { character } };
+
+        var result = service.Build(
+            TestData.BuildSnapshot(),
+            scan,
+            new VendorRouteQuery
+            {
+                Categories = new HashSet<SellCategory>
+                {
+                    SellCategory.Jewelry,
+                    SellCategory.Gems
+                },
+                MinimumVendorMoney = 0
+            },
+            Now);
+
+        var route = FindRoute(result, "Fazzi");
+        Assert.Contains(route.Offers, offer =>
+            offer.Category == SellCategory.Gems && offer.IsSelected);
+        Assert.DoesNotContain(route.Offers, offer => offer.Category == SellCategory.Jewelry);
+        Assert.DoesNotContain("Jewelry", route.AcceptedTypesDisplay);
+    }
+
+    [Fact]
+    public void MetalArmorVendor_ListsRestrictionsAndMatchesGearOnly()
+    {
+        var service = new VendorRouteService();
+        var character = TestData.BuildCharacter(
+            "Ana",
+            35,
+            npcs: new[]
+            {
+                new KeyValuePair<string, NpcFavor>(
+                    "npc_tadion",
+                    new NpcFavor { FavorLevel = "Friends" })
+            });
+        var scan = new CharacterScanResult { Characters = new[] { character } };
+
+        var result = service.Build(
+            TestData.BuildSnapshot(),
+            scan,
+            new VendorRouteQuery
+            {
+                Categories = new HashSet<SellCategory>
+                {
+                    SellCategory.Gear,
+                    SellCategory.Jewelry
+                },
+                MinimumVendorMoney = 0
+            },
+            Now);
+
+        var route = FindRoute(result, "Tadion");
+        Assert.Equal("Metal Armor, Metal Slab", route.AcceptedTypesDisplay);
+        Assert.Contains(route.Offers, offer => offer.Category == SellCategory.Gear);
+        Assert.DoesNotContain(route.Offers, offer => offer.Category == SellCategory.Jewelry);
+    }
+
+    [Fact]
+    public void Priority_HighWhenVendorHasNoSpending()
+    {
+        var route = BuildSingleRoute(
+            "npc_fitz",
+            new NpcFavor { FavorLevel = "Comfortable" });
+
+        Assert.Equal(VendorPriority.High, route.Priority);
+        Assert.Equal("No reset timer", route.ResetText);
+    }
+
+    [Fact]
+    public void Priority_LowWhenLessThanTwentyPercentRemains()
+    {
+        var route = BuildSingleRoute(
+            "npc_fitz",
+            new NpcFavor
+            {
+                FavorLevel = "Comfortable",
+                CouncilsSpent = 1800,
+                VendorResetTime = "2026-01-12T00:00:00Z"
+            });
+
+        Assert.Equal(VendorPriority.Low, route.Priority);
+        Assert.Equal(200, route.VendorMoneyAvailable);
+    }
+
+    [Fact]
+    public void Priority_NormalWhenMoreThanTwentyPercentRemains()
+    {
+        var route = BuildSingleRoute(
+            "npc_fitz",
+            new NpcFavor
+            {
+                FavorLevel = "Comfortable",
+                CouncilsSpent = 1500,
+                VendorResetTime = "2026-01-12T00:00:00Z"
+            });
+
+        Assert.Equal(VendorPriority.Normal, route.Priority);
+        Assert.Equal(500, route.VendorMoneyAvailable);
+    }
+
+    [Fact]
+    public void Priority_HighWhenResetTimerElapsed()
+    {
+        var route = BuildSingleRoute(
+            "npc_fitz",
+            new NpcFavor
+            {
+                FavorLevel = "Comfortable",
+                CouncilsSpent = 1800,
+                VendorResetTime = "2026-01-01T00:00:00Z"
+            });
+
+        Assert.Equal(VendorPriority.High, route.Priority);
+        Assert.Equal(2000, route.VendorMoneyAvailable);
+    }
+
+    [Fact]
+    public void ResetText_UsesRelativeDuration()
+    {
+        var route = BuildSingleRoute(
+            "npc_fitz",
+            new NpcFavor
+            {
+                FavorLevel = "Comfortable",
+                CouncilsSpent = 100,
+                VendorResetTime = "2026-01-10T17:00:00Z"
+            });
+
+        Assert.Equal("Resets in 5h", route.ResetText);
+    }
+
+    private static VendorRoute BuildSingleRoute(string npcKey, NpcFavor favor)
+    {
+        var service = new VendorRouteService();
+        var character = TestData.BuildCharacter(
+            "Ana",
+            35,
+            npcs: new[]
+            {
+                new KeyValuePair<string, NpcFavor>(npcKey, favor)
+            });
+        var scan = new CharacterScanResult { Characters = new[] { character } };
+
+        var result = service.Build(
+            TestData.BuildSnapshot(),
+            scan,
+            new VendorRouteQuery
+            {
+                Categories = new HashSet<SellCategory> { SellCategory.Books },
+                MinimumVendorMoney = 0
+            },
+            Now);
+
+        return Assert.Single(result.Zones.SelectMany(zone => zone.Routes));
+    }
+
+    private static VendorRoute FindRoute(VendorRouteResult result, string npcName) =>
+        result.Zones
+            .SelectMany(zone => zone.Routes)
+            .Single(route => route.NpcName == npcName);
 }

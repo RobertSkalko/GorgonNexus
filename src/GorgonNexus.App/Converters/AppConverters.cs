@@ -128,6 +128,56 @@ public sealed class VendorQualityTextConverter : IValueConverter
             VendorDealQuality.Excellent => "Excellent",
             VendorDealQuality.Good => "Good",
             VendorDealQuality.Fair => "Fair",
+            _ => "Poor"
+        };
+
+    public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) =>
+        throw new NotSupportedException();
+}
+
+public sealed class VendorPriorityBrushConverter : IValueConverter
+{
+    public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
+    {
+        var color = value switch
+        {
+            VendorPriority.High => "#7DCB8B",
+            VendorPriority.Normal => "#5CC8B0",
+            _ => "#E06C75"
+        };
+
+        return new SolidColorBrush((Color)ColorConverter.ConvertFromString(color));
+    }
+
+    public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) =>
+        throw new NotSupportedException();
+}
+
+public sealed class VendorPriorityBackgroundConverter : IValueConverter
+{
+    public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
+    {
+        var color = value switch
+        {
+            VendorPriority.High => "#20352A",
+            VendorPriority.Normal => "#19332F",
+            _ => "#352124"
+        };
+
+        return new SolidColorBrush((Color)ColorConverter.ConvertFromString(color));
+    }
+
+    public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture) =>
+        throw new NotSupportedException();
+}
+
+public sealed class VendorPriorityTextConverter : IValueConverter
+{
+    public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture) =>
+        value switch
+        {
+            VendorPriority.High => "High priority",
+            VendorPriority.Normal => "Normal",
             _ => "Low priority"
         };
 

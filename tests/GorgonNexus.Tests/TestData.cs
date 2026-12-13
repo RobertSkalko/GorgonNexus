@@ -112,6 +112,78 @@ internal static class TestData
                         }
                     }
                 }
+            },
+            ["npc_roshun"] = new()
+            {
+                Key = "npc_roshun",
+                Name = "Roshun the Traitor",
+                AreaName = "AreaSerbule",
+                Services = new List<NpcService>
+                {
+                    new()
+                    {
+                        Type = "Store",
+                        CapIncreases = new List<string>
+                        {
+                            "Neutral:5000:Equipment",
+                            "CloseFriends:25000:Equipment"
+                        }
+                    }
+                }
+            },
+            ["npc_sammie"] = new()
+            {
+                Key = "npc_sammie",
+                Name = "Sammie Grimspine",
+                AreaName = "AreaSerbule",
+                Services = new List<NpcService>
+                {
+                    new()
+                    {
+                        Type = "Store",
+                        CapIncreases = new List<string>
+                        {
+                            "Neutral:2500:Parchment,Equipment",
+                            "Friends:10000:Parchment,Equipment"
+                        }
+                    }
+                }
+            },
+            ["npc_fazzi"] = new()
+            {
+                Key = "npc_fazzi",
+                Name = "Fazzi",
+                AreaName = "AreaCasino",
+                Services = new List<NpcService>
+                {
+                    new()
+                    {
+                        Type = "Store",
+                        CapIncreases = new List<string>
+                        {
+                            "Neutral:10000:Food,Flower,Potion,Dye,Gem",
+                            "Friends:20000:Food,Flower,Potion,Dye,Gem"
+                        }
+                    }
+                }
+            },
+            ["npc_tadion"] = new()
+            {
+                Key = "npc_tadion",
+                Name = "Tadion",
+                AreaName = "AreaSerbule",
+                Services = new List<NpcService>
+                {
+                    new()
+                    {
+                        Type = "Store",
+                        CapIncreases = new List<string>
+                        {
+                            "Neutral:5000:MetalArmor,MetalSlab",
+                            "Friends:10000:MetalArmor,MetalSlab"
+                        }
+                    }
+                }
             }
         };
 

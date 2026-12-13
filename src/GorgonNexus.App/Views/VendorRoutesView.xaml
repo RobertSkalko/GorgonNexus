@@ -63,7 +63,7 @@
                         <Button Content="Select all" Style="{StaticResource SubtleButtonStyle}" Command="{Binding SelectAllCommand}" />
                         <Button Content="Clear" Style="{StaticResource SubtleButtonStyle}" Command="{Binding ClearCategoriesCommand}" />
                     </StackPanel>
-                    <TextBlock Text="Max sell price is the most a vendor pays for one item in that category."
+                    <TextBlock Text="Max sell price is the most a vendor pays for one item in that category. Vendors that buy Equipment also buy jewelry, so they appear under both Equipment and Jewelry. Select both for all gear."
                                Margin="0,8,0,0"
                                TextWrapping="Wrap"
                                FontSize="10"
@@ -183,12 +183,12 @@
                                                                            TextTrimming="CharacterEllipsis" />
                                                                 <Border Grid.Column="2"
                                                                         Style="{StaticResource PillBorderStyle}"
-                                                                        Background="{Binding BestQuality, Converter={StaticResource VendorQualityBackgroundConverter}}"
-                                                                        BorderBrush="{Binding BestQuality, Converter={StaticResource VendorQualityBrushConverter}}">
-                                                                    <TextBlock Text="{Binding BestQuality, Converter={StaticResource VendorQualityTextConverter}}"
+                                                                        Background="{Binding Priority, Converter={StaticResource VendorPriorityBackgroundConverter}}"
+                                                                        BorderBrush="{Binding Priority, Converter={StaticResource VendorPriorityBrushConverter}}">
+                                                                    <TextBlock Text="{Binding Priority, Converter={StaticResource VendorPriorityTextConverter}}"
                                                                                FontSize="10"
                                                                                FontWeight="Bold"
-                                                                               Foreground="{Binding BestQuality, Converter={StaticResource VendorQualityBrushConverter}}" />
+                                                                               Foreground="{Binding Priority, Converter={StaticResource VendorPriorityBrushConverter}}" />
                                                                 </Border>
                                                             </Grid>
 
@@ -210,8 +210,8 @@
                                                                            TextTrimming="CharacterEllipsis">
                                                                     <Run Text="Favor " />
                                                                     <Run Text="{Binding FavorTier, Mode=OneWay}" />
-                                                                    <Run Text=" · Sells " />
-                                                                    <Run Text="{Binding SelectedCategoryNames, Converter={StaticResource ListJoinConverter}, Mode=OneWay}" />
+                                                                    <Run Text=" · Buys " />
+                                                                    <Run Text="{Binding AcceptedTypesDisplay, Mode=OneWay}" />
                                                                     <Run Text=" · " />
                                                                     <Run Text="{Binding MaxSaleDisplay, Mode=OneWay}" />
                                                                 </TextBlock>
@@ -256,12 +256,6 @@
                                                                 </ItemsControl.ItemTemplate>
                                                             </ItemsControl>
 
-                                                            <TextBlock Text="{Binding OtherAcceptedTypesText}"
-                                                                       Margin="0,5,0,0"
-                                                                       FontSize="10"
-                                                                       Foreground="{DynamicResource TextMutedBrush}"
-                                                                       TextTrimming="CharacterEllipsis"
-                                                                       Visibility="{Binding OtherAcceptedTypesText, Converter={StaticResource StringToVisibilityConverter}}" />
                                                         </StackPanel>
                                                     </Border>
                                                 </DataTemplate>

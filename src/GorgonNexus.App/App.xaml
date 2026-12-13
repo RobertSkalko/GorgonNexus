@@ -20,6 +20,9 @@
             <converters:VendorQualityBrushConverter x:Key="VendorQualityBrushConverter" />
             <converters:VendorQualityBackgroundConverter x:Key="VendorQualityBackgroundConverter" />
             <converters:VendorQualityTextConverter x:Key="VendorQualityTextConverter" />
+            <converters:VendorPriorityBrushConverter x:Key="VendorPriorityBrushConverter" />
+            <converters:VendorPriorityBackgroundConverter x:Key="VendorPriorityBackgroundConverter" />
+            <converters:VendorPriorityTextConverter x:Key="VendorPriorityTextConverter" />
             <converters:MoneyConverter x:Key="MoneyConverter" />
             <converters:ListJoinConverter x:Key="ListJoinConverter" />
             <converters:SelectedOpacityConverter x:Key="SelectedOpacityConverter" />

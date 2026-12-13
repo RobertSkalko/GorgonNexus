@@ -33,6 +33,25 @@ public sealed class SettingsService
         Changed?.Invoke(this, EventArgs.Empty);
     }
 
+    public void SaveNow(bool notify = true)
+    {
+        _gate.Wait();
+        try
+        {
+            Normalize(Settings);
+            JsonFile.Write(AppPaths.SettingsFile, Settings);
+        }
+        finally
+        {
+            _gate.Release();
+        }
+
+        if (notify)
+        {
+            Changed?.Invoke(this, EventArgs.Empty);
+        }
+    }
+
     public async Task ReloadAsync(CancellationToken cancellationToken = default)
     {
         await _gate.WaitAsync(cancellationToken);
@@ -70,5 +89,15 @@ public sealed class SettingsService
         settings.UpdateOwner = settings.UpdateOwner?.Trim() ?? string.Empty;
         settings.UpdateRepository = settings.UpdateRepository?.Trim() ?? string.Empty;
         settings.TrackedWorkOrders ??= new List<string>();
+        settings.VendorCategorySelections ??= new Dictionary<string, bool>();
+        settings.VendorCategoryMinimums ??= new Dictionary<string, int>();
+
+        foreach (var key in settings.VendorCategoryMinimums.Keys.ToList())
+        {
+            if (settings.VendorCategoryMinimums[key] < 0)
+            {
+                settings.VendorCategoryMinimums[key] = 0;
+            }
+        }
     }
 }

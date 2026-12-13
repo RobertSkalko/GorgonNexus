@@ -35,16 +35,20 @@ The app is built with C# and WPF on .NET 9, uses a dark interface, runs in the s
 
 ### Vendor Routes
 
-- Select the item categories you want to sell: Books, Gear, Jewelry, Skins, and Skulls.
+- Select the item categories you want to sell: Books, Parchments, Equipment, Jewelry, Gems, Skins, and Skulls.
+- Treat Parchments as separate from Books, and Gems as separate from Jewelry.
+- Treat Equipment as weapons, armor, shields, and clothing without jewelry. Vendors that buy the game's `Equipment` type also buy jewelry, so they appear under both Equipment and Jewelry.
 - Show vendors per character, with clickable character filters for each exported report.
-- Set an optional minimum max-sell price per category, so vendors that pay too little for a single item are ignored.
+- List every accepted item type for each vendor, including narrow restrictions such as `Metal Armor` or `Parchment`.
+- Set an optional minimum max-sell price per category, so vendors that pay too little for a single item are ignored. These values persist across restarts.
 - Derive each vendor's max sell price per item from its weekly council pool and accepted item types, then apply the character's `NPC_MOD_MAXSALESVALUE` bonus.
 - Set a minimum vendor money threshold, defaulting to 3,000 councils.
 - List matching zones, NPCs, accepted item types, and available vendor money.
 - Read vendor weekly pools from NPC `Store` services and subtract each character's councils spent.
+- Mark vendors as high priority when their reset timer is not running, normal priority while more than 20% of their money remains, and low priority once less than 20% remains.
 - Treat the exported `VendorResetTime` as the next reset time and fall back to a 168-hour timer from the export timestamp when needed.
 - Detect characters whose vendors are fully reset.
-- Calculate reset times locally and show the next reset for active vendor timers.
+- Calculate reset times locally and show relative timers such as `Resets in 2d` or `Resets in 5h`.
 - Color-code accepted item types by estimated sell quality.
 
 ## Requirements
@@ -133,7 +137,7 @@ Versions follow `x.y.z`:
 - `y` changes for a new feature or major overhaul.
 - `z` changes for minor additions, tweaks, and fixes.
 
-The current release is `0.1.4`.
+The current release is `0.1.5`.
 
 ## Notes and limitations
 

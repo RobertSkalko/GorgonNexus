@@ -1,3 +1,4 @@
+using System.Text;
 using GorgonNexus.Core.Models;
 using GorgonNexus.Core.Services;
 using GorgonNexus.VendorRoutes.Models;
@@ -155,15 +156,19 @@ public sealed class VendorRouteService
                     BestMaxSaleValue = selectedBest.MaxSaleValue,
                     ResetAtUtc = resetAt,
                     ResetElapsed = resetElapsed,
+                    Priority = ComputePriority(
+                        bestOffer.Available,
+                        bestOffer.WeeklyPool,
+                        resetAt.HasValue && resetAt.Value > current),
                     Offers = allOffers,
-                    OtherAcceptedTypes = buyProfile.AcceptedTypes
-                        .Where(type => !SellCategoryCatalog.IsVendorTypeMapped(type))
-                        .Distinct(StringComparer.OrdinalIgnoreCase)
-                        .OrderBy(type => type, StringComparer.OrdinalIgnoreCase)
-                        .ToList(),
-                    SelectedCategoryNames = selectedProfiles
-                        .Select(profile => profile.Name)
-                        .ToList(),
+                    AcceptedTypesDisplay = buyProfile.AcceptedTypes.Count == 0
+                        ? "everything"
+                        : string.Join(
+                            ", ",
+                            buyProfile.AcceptedTypes
+                                .OrderBy(type => type, StringComparer.OrdinalIgnoreCase)
+                                .Select(HumanizeType)),
+                    ResetText = FormatResetText(resetAt, current),
                     BestScore = selectedBest.Score,
                     BestQuality = selectedBest.Quality
                 });
@@ -302,6 +307,85 @@ public sealed class VendorRouteService
 
         var value = tier.WeeklyPool * tier.MaxSaleFraction * multiplier;
         return (int)Math.Round(value, MidpointRounding.AwayFromZero);
+    }
+
+    private static VendorPriority ComputePriority(
+        int available,
+        int pool,
+        bool hasActiveTimer)
+    {
+        if (pool <= 0)
+        {
+            return VendorPriority.Normal;
+        }
+
+        if (!hasActiveTimer)
+        {
+            return VendorPriority.High;
+        }
+
+        return available < pool * 0.2
+            ? VendorPriority.Low
+            : VendorPriority.Normal;
+    }
+
+    private static string FormatResetText(DateTimeOffset? resetAt, DateTimeOffset now)
+    {
+        if (!resetAt.HasValue)
+        {
+            return "No reset timer";
+        }
+
+        var remaining = resetAt.Value - now;
+        return remaining <= TimeSpan.Zero
+            ? "Reset available now"
+            : $"Resets in {FormatRemaining(remaining)}";
+    }
+
+    private static string FormatRemaining(TimeSpan remaining)
+    {
+        if (remaining.TotalDays >= 1)
+        {
+            return $"{(int)remaining.TotalDays}d";
+        }
+
+        if (remaining.TotalHours >= 1)
+        {
+            return $"{(int)remaining.TotalHours}h";
+        }
+
+        return $"{Math.Max(1, (int)remaining.TotalMinutes)}m";
+    }
+
+    private static string HumanizeType(string type)
+    {
+        if (string.IsNullOrWhiteSpace(type))
+        {
+            return type;
+        }
+
+        var builder = new StringBuilder(type.Length + 4);
+        for (var index = 0; index < type.Length; index++)
+        {
+            var current = type[index];
+            if (current == '_')
+            {
+                builder.Append(' ');
+                continue;
+            }
+
+            if (index > 0 &&
+                char.IsUpper(current) &&
+                !char.IsUpper(type[index - 1]) &&
+                type[index - 1] != ' ')
+            {
+                builder.Append(' ');
+            }
+
+            builder.Append(current);
+        }
+
+        return builder.ToString();
     }
 
     private static double MaxSaleMultiplier(CharacterExport character)
@@ -483,7 +567,7 @@ public sealed class VendorRouteService
             : $"{active.Count} vendor timer{(active.Count == 1 ? string.Empty : "s")} still running";
         if (!allReset && nextReset.HasValue)
         {
-            summary += $" · next reset {nextReset.Value.ToLocalTime():ddd HH:mm}";
+            summary += $" · next reset in {FormatRemaining(nextReset.Value - now)}";
         }
 
         return new CharacterVendorResetStatus

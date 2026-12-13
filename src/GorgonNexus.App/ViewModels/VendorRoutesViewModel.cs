@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using System.ComponentModel;
 using System.Windows.Input;
 using GorgonNexus.App.Services;
 using GorgonNexus.VendorRoutes;
@@ -21,15 +22,24 @@ public sealed class VendorRoutesViewModel : ObservableObject
         _host = host;
         _minimumVendorMoney = Math.Max(0, host.SettingsService.Settings.VendorMoneyThreshold);
 
+        var settings = host.SettingsService.Settings;
+        var hasSavedSelections = settings.VendorCategorySelections.Count > 0;
+
         foreach (var profile in SellCategoryCatalog.All)
         {
-            Categories.Add(new VendorCategoryFilterViewModel
+            var key = profile.Category.ToString();
+            var filter = new VendorCategoryFilterViewModel
             {
                 Category = profile.Category,
                 Name = profile.Name,
                 Description = profile.Description,
-                IsSelected = profile.Category is SellCategory.Books or SellCategory.Gear
-            });
+                IsSelected = hasSavedSelections
+                    ? settings.VendorCategorySelections.GetValueOrDefault(key)
+                    : profile.Category is SellCategory.Books or SellCategory.Gear,
+                MinimumValue = settings.VendorCategoryMinimums.GetValueOrDefault(key)
+            };
+            filter.PropertyChanged += OnCategoryPreferenceChanged;
+            Categories.Add(filter);
         }
 
         SearchCommand = new AsyncRelayCommand(SearchAsync);
@@ -279,6 +289,7 @@ public sealed class VendorRoutesViewModel : ObservableObject
         IsSearching = true;
         try
         {
+            PersistVendorPreferences(includeMoneyThreshold: true);
             RefreshFromHost();
             await Task.CompletedTask;
         }
@@ -286,6 +297,38 @@ public sealed class VendorRoutesViewModel : ObservableObject
         {
             IsSearching = false;
         }
+    }
+
+    private void OnCategoryPreferenceChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName is not (
+                nameof(VendorCategoryFilterViewModel.IsSelected) or
+                nameof(VendorCategoryFilterViewModel.MinimumValue)))
+        {
+            return;
+        }
+
+        PersistVendorPreferences(includeMoneyThreshold: false);
+    }
+
+    private void PersistVendorPreferences(bool includeMoneyThreshold)
+    {
+        var settings = _host.SettingsService.Settings;
+        settings.VendorCategorySelections = Categories.ToDictionary(
+            category => category.Category.ToString(),
+            category => category.IsSelected);
+        settings.VendorCategoryMinimums = Categories
+            .Where(category => category.MinimumValue > 0)
+            .ToDictionary(
+                category => category.Category.ToString(),
+                category => category.MinimumValue);
+
+        if (includeMoneyThreshold)
+        {
+            settings.VendorMoneyThreshold = Math.Max(0, MinimumVendorMoney);
+        }
+
+        _host.SettingsService.SaveNow(notify: false);
     }
 
     private VendorRouteQuery BuildQuery()

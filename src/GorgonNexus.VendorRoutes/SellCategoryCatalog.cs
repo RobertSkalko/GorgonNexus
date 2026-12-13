@@ -10,32 +10,53 @@ public static class SellCategoryCatalog
         {
             Category = SellCategory.Books,
             Name = "Books",
-            Description = "Books, documents, textbooks, and lore pages",
-            VendorTypeKeywords = new[] { "Book", "Document", "Textbook", "Parchment" }
+            Description = "Books, documents, recipes, textbooks, and scrolls",
+            VendorTypeKeywords = new[]
+            {
+                "Book", "Document", "Textbook", "TextbookSkill_IceMagic",
+                "TextbookSkill_FireMagic", "Recipe", "Scroll"
+            }
+        },
+        new VendorCategoryProfile
+        {
+            Category = SellCategory.Parchments,
+            Name = "Parchments",
+            Description = "Blank parchment and writing supplies, separate from books",
+            VendorTypeKeywords = new[] { "Parchment" }
         },
         new VendorCategoryProfile
         {
             Category = SellCategory.Gear,
-            Name = "Gear",
-            Description = "Armor, weapons, shields, and wearable equipment",
+            Name = "Equipment",
+            Description = "Weapons, armor, shields, and clothing, but not jewelry",
             VendorTypeKeywords = new[]
             {
-                "Equipment", "Armor", "Weapon", "Shield", "ClothArmor",
-                "LeatherArmor", "MetalArmor", "Clothing"
+                "Equipment", "Armor", "ArmorOrShield", "Weapon", "Shield",
+                "ClothArmor", "LeatherArmor", "MetalArmor", "Clothing"
             }
         },
         new VendorCategoryProfile
         {
             Category = SellCategory.Jewelry,
             Name = "Jewelry",
-            Description = "Rings, amulets, necklaces, and gems",
-            VendorTypeKeywords = new[] { "Jewelry", "Ring", "Amulet", "Necklace", "Gem" }
+            Description = "Rings, amulets, necklaces, and other wearable jewelry",
+            VendorTypeKeywords = new[]
+            {
+                "Equipment", "Jewelry", "Amulet", "Ring", "Necklace"
+            }
+        },
+        new VendorCategoryProfile
+        {
+            Category = SellCategory.Gems,
+            Name = "Gems",
+            Description = "Gems, crystals, and raw jewelry materials",
+            VendorTypeKeywords = new[] { "Gem", "Crystal", "MassiveCrystal" }
         },
         new VendorCategoryProfile
         {
             Category = SellCategory.Skins,
             Name = "Skins",
-            Description = "Skins, hides, and skinning trophies",
+            Description = "Skins, hides, fur, and corpse trophies",
             VendorTypeKeywords = new[] { "Skin", "Skinning", "Fur", "CorpseTrophy" }
         },
         new VendorCategoryProfile
@@ -59,11 +80,6 @@ public static class SellCategoryCatalog
             .Where(profile => profile.VendorTypeKeywords.Any(types.Contains))
             .ToList();
     }
-
-    public static bool IsVendorTypeMapped(string vendorType) =>
-        Profiles.Any(profile => profile.VendorTypeKeywords.Contains(
-            vendorType,
-            StringComparer.OrdinalIgnoreCase));
 
     public static bool IsSelected(VendorCategoryProfile profile, IEnumerable<SellCategory> categories) =>
         categories.Contains(profile.Category);

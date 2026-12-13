@@ -3,8 +3,10 @@ namespace GorgonNexus.VendorRoutes.Models;
 public enum SellCategory
 {
     Books,
+    Parchments,
     Gear,
     Jewelry,
+    Gems,
     Skins,
     Skulls
 }
@@ -15,6 +17,13 @@ public enum VendorDealQuality
     Good,
     Fair,
     Poor
+}
+
+public enum VendorPriority
+{
+    High,
+    Normal,
+    Low
 }
 
 public sealed class VendorCategoryProfile
@@ -52,21 +61,16 @@ public sealed class VendorRoute
     public int VendorMoneyCap { get; init; }
     public DateTimeOffset? ResetAtUtc { get; init; }
     public bool ResetElapsed { get; init; }
+    public VendorPriority Priority { get; init; }
     public IReadOnlyList<VendorOffer> Offers { get; init; } = Array.Empty<VendorOffer>();
-    public IReadOnlyList<string> OtherAcceptedTypes { get; init; } = Array.Empty<string>();
-    public IReadOnlyList<string> SelectedCategoryNames { get; init; } = Array.Empty<string>();
+    public string AcceptedTypesDisplay { get; init; } = string.Empty;
     public int BestMaxSaleValue { get; init; }
     public double BestScore { get; init; }
     public VendorDealQuality BestQuality { get; init; }
     public string CharacterDisplay => $"{CharacterName} ({ServerName})";
     public string MoneyDisplay => $"{VendorMoneyAvailable:N0} / {VendorMoneyCap:N0}";
     public string MaxSaleDisplay => $"up to {BestMaxSaleValue:N0} per item";
-    public string ResetText => ResetAtUtc is { } value
-        ? $"Resets {value.ToLocalTime():g}"
-        : "No reset timer";
-    public string OtherAcceptedTypesText => OtherAcceptedTypes.Count == 0
-        ? string.Empty
-        : $"Also buys {string.Join(", ", OtherAcceptedTypes)}";
+    public string ResetText { get; init; } = "No reset timer";
 }
 
 public sealed class VendorZoneGroup
