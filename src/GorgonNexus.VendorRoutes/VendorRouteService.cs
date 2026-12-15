@@ -54,7 +54,10 @@ public sealed class VendorRouteService
             MinimumCategoryValue = new Dictionary<SellCategory, int>(query.MinimumCategoryValue)
         };
 
-        var rarity = BuildRarity(data);
+        var signatures = SellCategoryCatalog.BuildSignatures(
+            data.ItemsByTypeId.Values,
+            CollectVendorTypes(data));
+        var rarity = BuildRarity(data, signatures);
         var routes = new List<VendorRoute>();
 
         foreach (var character in scan.Characters)
@@ -90,12 +93,12 @@ public sealed class VendorRouteService
 
                 var resetElapsed = resetAt.HasValue && resetAt.Value <= current;
                 var acceptedProfiles = SellCategoryCatalog
-                    .MatchVendorTypes(buyProfile.AcceptedTypes)
+                    .MatchVendorTypes(buyProfile.AcceptedTypes, signatures)
                     .Concat(buyProfile.Tiers.Any(value => value.BuysEverything)
                         ? SellCategoryCatalog.All
                         : Array.Empty<VendorCategoryProfile>())
                     .DistinctBy(profile => profile.Category)
-                    .Where(profile => buyProfile.TierFor(profile.VendorTypeKeywords) is not null)
+                    .Where(profile => buyProfile.TierFor(signatures[profile.Category]) is not null)
                     .ToList();
 
                 if (acceptedProfiles.Count == 0)
@@ -108,6 +111,7 @@ public sealed class VendorRouteService
                     profile => BuildOffer(
                         profile,
                         buyProfile,
+                        signatures,
                         spent,
                         resetElapsed,
                         rarity,
@@ -260,6 +264,7 @@ public sealed class VendorRouteService
     private static VendorOffer BuildOffer(
         VendorCategoryProfile profile,
         VendorBuyProfile buyProfile,
+        IReadOnlyDictionary<SellCategory, HashSet<string>> signatures,
         long spent,
         bool resetElapsed,
         IReadOnlyDictionary<SellCategory, int> rarity,
@@ -267,7 +272,7 @@ public sealed class VendorRouteService
         double maxSaleMultiplier,
         bool isSelected)
     {
-        var tier = buyProfile.TierFor(profile.VendorTypeKeywords);
+        var tier = buyProfile.TierFor(signatures[profile.Category]);
         var weeklyPool = tier?.WeeklyPool ?? 0;
         var maxSaleValue = CalculateMaxSaleValue(tier, maxSaleMultiplier);
         var available = CalculateAvailable(weeklyPool, spent, resetElapsed);
@@ -552,12 +557,15 @@ public sealed class VendorRouteService
         };
     }
 
-    private static IReadOnlyDictionary<SellCategory, int> BuildRarity(GameDataSnapshot data)
+    private static IReadOnlyDictionary<SellCategory, int> BuildRarity(
+        GameDataSnapshot data,
+        IReadOnlyDictionary<SellCategory, HashSet<string>> signatures)
     {
         var result = new Dictionary<SellCategory, int>();
 
         foreach (var profile in SellCategoryCatalog.All)
         {
+            var signature = signatures[profile.Category];
             var count = data.Npcs.Values.Count(npc => npc.Services.Any(service =>
                 string.Equals(service.Type, "Store", StringComparison.OrdinalIgnoreCase) &&
                 service.CapIncreases.Count > 0 &&
@@ -573,14 +581,47 @@ public sealed class VendorRouteService
                         .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
 
                     return types.Length == 0 ||
-                           types.Any(type =>
-                               profile.VendorTypeKeywords.Contains(type, StringComparer.OrdinalIgnoreCase));
+                           types.Any(signature.Contains);
                 })));
 
             result[profile.Category] = count;
         }
 
         return result;
+    }
+
+    private static HashSet<string> CollectVendorTypes(GameDataSnapshot data)
+    {
+        var types = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+
+        foreach (var npc in data.Npcs.Values)
+        {
+            foreach (var service in npc.Services)
+            {
+                if (!string.Equals(service.Type, "Store", StringComparison.OrdinalIgnoreCase))
+                {
+                    continue;
+                }
+
+                foreach (var line in service.CapIncreases)
+                {
+                    var parts = line.Split(':', 3);
+                    if (parts.Length < 3)
+                    {
+                        continue;
+                    }
+
+                    foreach (var type in parts[2].Split(
+                                 ',',
+                                 StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+                    {
+                        types.Add(type);
+                    }
+                }
+            }
+        }
+
+        return types;
     }
 
     private static CharacterVendorResetStatus BuildResetStatus(

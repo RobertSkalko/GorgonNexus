@@ -30,7 +30,13 @@ public sealed class VendorCategoryProfile
     public SellCategory Category { get; init; }
     public string Name { get; init; } = string.Empty;
     public string Description { get; init; } = string.Empty;
-    public IReadOnlyList<string> VendorTypeKeywords { get; init; } = Array.Empty<string>();
+    public IReadOnlyList<string> ItemKeywords { get; init; } = Array.Empty<string>();
+    public IReadOnlyList<string> ExcludedItemKeywords { get; init; } = Array.Empty<string>();
+    public bool MatchesItem(IEnumerable<string> keywords) =>
+        keywords.Any(keyword =>
+            ItemKeywords.Contains(keyword, StringComparer.OrdinalIgnoreCase)) &&
+        !keywords.Any(keyword =>
+            ExcludedItemKeywords.Contains(keyword, StringComparer.OrdinalIgnoreCase));
 }
 
 public sealed class VendorOffer

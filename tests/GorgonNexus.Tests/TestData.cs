@@ -22,7 +22,60 @@ internal static class TestData
                 TypeId = 2,
                 Name = "Iron Ring",
                 InternalName = "IronRing",
-                Value = 80
+                Value = 80,
+                Keywords = new List<string> { "Equipment", "Jewelry", "Ring" }
+            },
+            ["item_3"] = new()
+            {
+                Key = "item_3",
+                TypeId = 3,
+                Name = "Old Tome",
+                InternalName = "OldTome",
+                Value = 25,
+                Keywords = new List<string> { "Book", "Document" }
+            },
+            ["item_4"] = new()
+            {
+                Key = "item_4",
+                TypeId = 4,
+                Name = "Iron Helm",
+                InternalName = "IronHelm",
+                Value = 60,
+                Keywords = new List<string> { "Equipment", "Armor", "MetalArmor" }
+            },
+            ["item_5"] = new()
+            {
+                Key = "item_5",
+                TypeId = 5,
+                Name = "Healing Draught",
+                InternalName = "HealingDraught",
+                Value = 30,
+                Keywords = new List<string> { "Potion" }
+            },
+            ["item_6"] = new()
+            {
+                Key = "item_6",
+                TypeId = 6,
+                Name = "Animal Skin",
+                InternalName = "AnimalSkin",
+                Value = 20,
+                Keywords = new List<string> { "Skin", "Skinning" }
+            },
+            ["item_7"] = new()
+            {
+                Key = "item_7",
+                TypeId = 7,
+                Name = "Human Skull",
+                InternalName = "HumanSkull",
+                Value = 5,
+                Keywords = new List<string>
+                {
+                    "AlchemyIngredient",
+                    "BodyOrgan=50",
+                    "Bone=50",
+                    "CorpseTrophy",
+                    "Skull=50"
+                }
             }
         };
 
@@ -202,13 +255,68 @@ internal static class TestData
                         }
                     }
                 }
+            },
+            ["npc_amutasa"] = new()
+            {
+                Key = "npc_amutasa",
+                Name = "Amutasa",
+                AreaName = "AreaRahu",
+                Services = new List<NpcService>
+                {
+                    new()
+                    {
+                        Type = "Store",
+                        CapIncreases = new List<string>
+                        {
+                            "Despised:2500:Tool,SkillIngredient,AlchemyIngredient",
+                            "Friends:5000:Tool,SkillIngredient,AlchemyIngredient"
+                        }
+                    }
+                }
+            },
+            ["npc_jesina"] = new()
+            {
+                Key = "npc_jesina",
+                Name = "Jesina",
+                AreaName = "AreaRahu",
+                Services = new List<NpcService>
+                {
+                    new()
+                    {
+                        Type = "Store",
+                        CapIncreases = new List<string>
+                        {
+                            "Despised:10000:Food,Flower,Potion,Dye,CookingIngredient,AlchemyIngredient",
+                            "Friends:20000:Food,Flower,Potion,Dye,CookingIngredient,AlchemyIngredient"
+                        }
+                    }
+                }
+            },
+            ["npc_arlan"] = new()
+            {
+                Key = "npc_arlan",
+                Name = "Arlan",
+                AreaName = "AreaSerbule",
+                Services = new List<NpcService>
+                {
+                    new()
+                    {
+                        Type = "Store",
+                        CapIncreases = new List<string>
+                        {
+                            "Despised:10000:Food,CookingIngredient,AlchemyIngredient,Potion",
+                            "Friends:20000:Food,CookingIngredient,AlchemyIngredient,Potion"
+                        }
+                    }
+                }
             }
         };
 
         var areas = new Dictionary<string, AreaRecord>(StringComparer.OrdinalIgnoreCase)
         {
             ["AreaSerbule"] = new() { Key = "AreaSerbule", FriendlyName = "Serbule" },
-            ["AreaCasino"] = new() { Key = "AreaCasino", FriendlyName = "Casino" }
+            ["AreaCasino"] = new() { Key = "AreaCasino", FriendlyName = "Casino" },
+            ["AreaRahu"] = new() { Key = "AreaRahu", FriendlyName = "Rahu" }
         };
 
         var skills = new Dictionary<string, SkillRecord>(StringComparer.OrdinalIgnoreCase)

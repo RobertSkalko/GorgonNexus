@@ -439,6 +439,37 @@ public sealed class VendorRouteTests
     }
 
     [Fact]
+    public void SkullVendors_MatchThroughAlchemyIngredient()
+    {
+        var service = new VendorRouteService();
+        var character = TestData.BuildCharacter("Ana", 35);
+        var scan = new CharacterScanResult { Characters = new[] { character } };
+
+        var result = service.Build(
+            TestData.BuildSnapshot(),
+            scan,
+            new VendorRouteQuery
+            {
+                Categories = new HashSet<SellCategory> { SellCategory.Skulls },
+                MinimumVendorMoney = 0
+            },
+            Now);
+
+        foreach (var name in new[] { "Amutasa", "Jesina", "Arlan" })
+        {
+            var route = FindRoute(result, name);
+            Assert.Contains(route.Offers, offer =>
+                offer.Category == SellCategory.Skulls && offer.IsSelected);
+        }
+
+        Assert.All(
+            result.Zones.SelectMany(zone => zone.Routes),
+            route => Assert.DoesNotContain(
+                route.Offers,
+                offer => offer.Category == SellCategory.Skins));
+    }
+
+    [Fact]
     public void MetalArmorVendor_ListsRestrictionsAndMatchesGearOnly()
     {
         var service = new VendorRouteService();
