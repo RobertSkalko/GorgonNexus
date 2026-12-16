@@ -41,7 +41,8 @@
                                                    FontSize="10"
                                                    TextWrapping="Wrap"
                                                    Foreground="{DynamicResource TextMutedBrush}" />
-                                        <Grid Margin="0,8,0,0">
+                                        <Grid Margin="0,8,0,0"
+                                              Visibility="{Binding IsCustom, Converter={StaticResource InverseBooleanToVisibilityConverter}}">
                                             <TextBlock Text="Min max sell price"
                                                        VerticalAlignment="Center"
                                                        FontSize="10"
@@ -54,6 +55,42 @@
                                                      FontSize="11"
                                                      ToolTip="Maximum price per item the vendor will pay." />
                                         </Grid>
+                                        <StackPanel Margin="0,8,0,0"
+                                                    Visibility="{Binding IsCustom, Converter={StaticResource BooleanToVisibilityConverter}}">
+                                            <TextBox Text="{Binding DataContext.ItemQuery, RelativeSource={RelativeSource AncestorType=UserControl}, UpdateSourceTrigger=PropertyChanged}"
+                                                     Padding="6,4"
+                                                     FontSize="11"
+                                                     ToolTip="Type an item name, then pick the exact item from the list." />
+                                            <TextBlock Text="Type at least 2 characters, then pick an item."
+                                                       Margin="0,5,0,0"
+                                                       FontSize="9"
+                                                       TextWrapping="Wrap"
+                                                       Foreground="{DynamicResource TextMutedBrush}" />
+                                            <ListBox ItemsSource="{Binding DataContext.ItemSuggestions, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                                     SelectedItem="{Binding DataContext.SelectedItemSuggestion, RelativeSource={RelativeSource AncestorType=UserControl}, Mode=TwoWay}"
+                                                     Visibility="{Binding DataContext.HasItemSuggestions, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource BooleanToVisibilityConverter}}"
+                                                     MaxHeight="130"
+                                                     Margin="0,5,0,0"
+                                                     Padding="0"
+                                                     FontSize="11"
+                                                     Background="{DynamicResource SurfaceInsetBrush}"
+                                                     BorderBrush="{DynamicResource BorderBrush}"
+                                                     BorderThickness="1">
+                                                <ListBox.ItemTemplate>
+                                                    <DataTemplate>
+                                                        <StackPanel Margin="2,1">
+                                                            <TextBlock Text="{Binding Name}"
+                                                                       FontSize="11"
+                                                                       TextTrimming="CharacterEllipsis" />
+                                                            <TextBlock Text="{Binding Detail}"
+                                                                       FontSize="9"
+                                                                       TextTrimming="CharacterEllipsis"
+                                                                       Foreground="{DynamicResource TextMutedBrush}" />
+                                                        </StackPanel>
+                                                    </DataTemplate>
+                                                </ListBox.ItemTemplate>
+                                            </ListBox>
+                                        </StackPanel>
                                     </StackPanel>
                                 </Border>
                             </DataTemplate>
@@ -63,7 +100,7 @@
                         <Button Content="Select all" Style="{StaticResource SubtleButtonStyle}" Command="{Binding SelectAllCommand}" />
                         <Button Content="Clear" Style="{StaticResource SubtleButtonStyle}" Command="{Binding ClearCategoriesCommand}" />
                     </StackPanel>
-                    <TextBlock Text="Max sell price is the most a vendor pays for one item in that category. Vendors that buy Equipment also buy jewelry, so they appear under both Equipment and Jewelry. Select both for all gear."
+                    <TextBlock Text="Max sell price is the most a vendor pays for one item in that category. Vendors that buy Equipment also buy jewelry, so they appear under both Equipment and Jewelry. Select both for all gear. For Specific item, type an item name and pick the exact item to find every vendor that buys it."
                                Margin="0,8,0,0"
                                TextWrapping="Wrap"
                                FontSize="10"

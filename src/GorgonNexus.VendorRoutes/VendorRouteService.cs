@@ -54,9 +54,11 @@ public sealed class VendorRouteService
             MinimumCategoryValue = new Dictionary<SellCategory, int>(query.MinimumCategoryValue)
         };
 
+        var customItem = ResolveCustomItem(data, query);
         var signatures = SellCategoryCatalog.BuildSignatures(
             data.ItemsByTypeId.Values,
-            CollectVendorTypes(data));
+            CollectVendorTypes(data),
+            customItem);
         var rarity = BuildRarity(data, signatures);
         var routes = new List<VendorRoute>();
 
@@ -112,6 +114,7 @@ public sealed class VendorRouteService
                         profile,
                         buyProfile,
                         signatures,
+                        customItem?.Name,
                         spent,
                         resetElapsed,
                         rarity,
@@ -265,6 +268,7 @@ public sealed class VendorRouteService
         VendorCategoryProfile profile,
         VendorBuyProfile buyProfile,
         IReadOnlyDictionary<SellCategory, HashSet<string>> signatures,
+        string? customItemName,
         long spent,
         bool resetElapsed,
         IReadOnlyDictionary<SellCategory, int> rarity,
@@ -279,6 +283,10 @@ public sealed class VendorRouteService
         var count = rarity.GetValueOrDefault(profile.Category);
         var score = ScoreCategory(profile, count, acceptedProfiles, rarity);
         var quality = QualityFor(score);
+        var displayName = profile.Category == SellCategory.Custom &&
+                          !string.IsNullOrWhiteSpace(customItemName)
+            ? customItemName
+            : profile.Name;
         var rarerAlternatives = acceptedProfiles
             .Where(other => other.Category != profile.Category)
             .Where(other => rarity.GetValueOrDefault(other.Category) < count)
@@ -288,19 +296,21 @@ public sealed class VendorRouteService
         var reason = !isSelected
             ? "Not part of your current sell plan."
             : rarerAlternatives.Count > 0
-                ? $"This vendor also buys rarer {string.Join(", ", rarerAlternatives)}. Selling {profile.Name.ToLowerInvariant()} here uses up capacity better spent on those."
+                ? $"This vendor also buys rarer {string.Join(", ", rarerAlternatives)}. Selling {displayName.ToLowerInvariant()} here uses up capacity better spent on those."
                 : count <= 2
-                    ? $"Only {count} vendor{(count == 1 ? string.Empty : "s")} buy {profile.Name.ToLowerInvariant()}."
+                    ? $"Only {count} vendor{(count == 1 ? string.Empty : "s")} buy {displayName.ToLowerInvariant()}."
                     : score >= 0.7
-                        ? $"Few vendors buy {profile.Name.ToLowerInvariant()}; this is a strong match."
+                        ? $"Few vendors buy {displayName.ToLowerInvariant()}; this is a strong match."
                         : score >= 0.45
-                            ? $"A reasonable place to sell {profile.Name.ToLowerInvariant()}."
+                            ? $"A reasonable place to sell {displayName.ToLowerInvariant()}."
                             : $"Common category; safe to sell here but easy to replace.";
 
         return new VendorOffer
         {
             Category = profile.Category,
-            CategoryName = FormatOfferName(profile, buyProfile.AcceptedTypes),
+            CategoryName = profile.Category == SellCategory.Custom
+                ? displayName
+                : FormatOfferName(profile, buyProfile.AcceptedTypes),
             IsSelected = isSelected,
             WeeklyPool = weeklyPool,
             MaxSaleValue = maxSaleValue,
@@ -622,6 +632,25 @@ public sealed class VendorRouteService
         }
 
         return types;
+    }
+
+    private static ItemRecord? ResolveCustomItem(GameDataSnapshot data, VendorRouteQuery query)
+    {
+        if (query.CustomItemTypeId is int typeId && data.FindItemByTypeId(typeId) is { } byId)
+        {
+            return byId;
+        }
+
+        if (string.IsNullOrWhiteSpace(query.CustomItemName))
+        {
+            return null;
+        }
+
+        var name = query.CustomItemName.Trim();
+        return data.Items.Values.FirstOrDefault(item =>
+                   string.Equals(item.Name, name, StringComparison.OrdinalIgnoreCase))
+               ?? data.Items.Values.FirstOrDefault(item =>
+                   string.Equals(item.InternalName, name, StringComparison.OrdinalIgnoreCase));
     }
 
     private static CharacterVendorResetStatus BuildResetStatus(

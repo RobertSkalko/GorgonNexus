@@ -57,6 +57,12 @@ public static class SellCategoryCatalog
             Name = "Skulls",
             Description = "Skulls, which also count as corpse trophies and alchemy ingredients",
             ItemKeywords = new[] { "Skull", "CorpseTrophy" }
+        },
+        new VendorCategoryProfile
+        {
+            Category = SellCategory.Custom,
+            Name = "Specific item",
+            Description = "Find vendors that buy one exact item"
         }
     };
 
@@ -69,7 +75,8 @@ public static class SellCategoryCatalog
 
     public static IReadOnlyDictionary<SellCategory, HashSet<string>> BuildSignatures(
         IEnumerable<ItemRecord> items,
-        IEnumerable<string> vendorTypes)
+        IEnumerable<string> vendorTypes,
+        ItemRecord? customItem = null)
     {
         var knownTypes = vendorTypes.ToHashSet(StringComparer.OrdinalIgnoreCase);
         var itemList = items as IReadOnlyCollection<ItemRecord> ?? items.ToList();
@@ -80,6 +87,24 @@ public static class SellCategoryCatalog
             var signature = new HashSet<string>(
                 profile.ItemKeywords.Where(knownTypes.Contains),
                 StringComparer.OrdinalIgnoreCase);
+
+            if (profile.Category == SellCategory.Custom)
+            {
+                if (customItem is not null)
+                {
+                    foreach (var keyword in BaseKeywords(customItem))
+                    {
+                        if (knownTypes.Contains(keyword))
+                        {
+                            signature.Add(keyword);
+                        }
+                    }
+                }
+
+                result[profile.Category] = signature;
+                continue;
+            }
+
             var counts = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
             var matches = 0;
 

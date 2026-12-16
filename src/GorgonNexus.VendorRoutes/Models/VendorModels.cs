@@ -7,7 +7,8 @@ public enum SellCategory
     Jewelry,
     Potions,
     Skins,
-    Skulls
+    Skulls,
+    Custom
 }
 
 public enum VendorDealQuality
@@ -121,6 +122,8 @@ public sealed class VendorRouteQuery
 
     public int MinimumVendorMoney { get; init; } = 3000;
     public Dictionary<SellCategory, int> MinimumCategoryValue { get; init; } = new();
+    public int? CustomItemTypeId { get; init; }
+    public string? CustomItemName { get; init; }
 }
 
 public sealed class VendorRouteResult

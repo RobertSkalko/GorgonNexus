@@ -42,6 +42,7 @@ The app is built with C# and WPF on .NET 9, uses a dark interface, runs in the s
 - Match Potions to vendors that buy `Potion` items.
 - Match Skulls to vendors that buy `Skull` or `CorpseTrophy`, plus vendors that buy the other types every skull carries, such as `AlchemyIngredient`, `Bone`, and `BodyOrgan`.
 - Match Skins to vendors that buy `Skin`, `Skinning`, or `Fur` items.
+- Search for a specific item by name to list every vendor that buys it. Suggestions come from the current game data, and the search matches the item's full keyword set.
 - Show vendors per character, with clickable character filters for each exported report.
 - List every accepted item type for each vendor, including narrow restrictions such as `Metal Armor` or `Parchment`. Armor-only vendors are shown as `Armor (Metal only)`, `Armor (Cloth only)`, or `Armor (Leather only)`, and the Equipment category chip repeats the restriction.
 - Set an optional minimum max-sell price per category, so vendors that pay too little for a single item are ignored. These values persist across restarts.

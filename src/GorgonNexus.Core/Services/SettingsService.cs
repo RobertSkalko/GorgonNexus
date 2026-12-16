@@ -101,6 +101,7 @@ public sealed class SettingsService
         settings.TrackedWorkOrders ??= new List<string>();
         settings.VendorCategorySelections ??= new Dictionary<string, bool>();
         settings.VendorCategoryMinimums ??= new Dictionary<string, int>();
+        settings.VendorCustomItemName = settings.VendorCustomItemName?.Trim() ?? string.Empty;
 
         foreach (var key in settings.VendorCategoryMinimums.Keys.ToList())
         {

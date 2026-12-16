@@ -16,6 +16,7 @@ public sealed class AppSettings
     public int VendorMoneyThreshold { get; set; } = 3000;
     public Dictionary<string, bool> VendorCategorySelections { get; set; } = new();
     public Dictionary<string, int> VendorCategoryMinimums { get; set; } = new();
+    public string VendorCustomItemName { get; set; } = string.Empty;
     public List<string> TrackedWorkOrders { get; set; } = new();
     public DateTimeOffset? LastGameDataCheckUtc { get; set; }
     public DateTimeOffset? LastAppUpdateCheckUtc { get; set; }

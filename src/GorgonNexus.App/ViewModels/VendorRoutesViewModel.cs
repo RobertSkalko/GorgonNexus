@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Windows.Input;
 using GorgonNexus.App.Services;
+using GorgonNexus.Core.Models;
 using GorgonNexus.VendorRoutes;
 using GorgonNexus.VendorRoutes.Models;
 
@@ -16,6 +17,11 @@ public sealed class VendorRoutesViewModel : ObservableObject
     private string _statusMessage = "Choose what you want to sell, then search.";
     private bool _isSearching;
     private bool _isRebuildingCharacters;
+    private string _itemQuery = string.Empty;
+    private VendorItemSuggestionViewModel? _selectedItemSuggestion;
+    private int? _selectedItemTypeId;
+    private bool _isSyncingItemQuery;
+    private bool _suppressItemSuggestions;
 
     public VendorRoutesViewModel(AppHost host)
     {
@@ -57,12 +63,83 @@ public sealed class VendorRoutesViewModel : ObservableObject
                 category.IsSelected = false;
             }
         });
+
+        if (!string.IsNullOrWhiteSpace(settings.VendorCustomItemName))
+        {
+            ItemQuery = settings.VendorCustomItemName;
+        }
     }
 
     public ObservableCollection<VendorCategoryFilterViewModel> Categories { get; } = new();
+    public ObservableCollection<VendorItemSuggestionViewModel> ItemSuggestions { get; } = new();
     public ObservableCollection<VendorCharacterFilterViewModel> CharacterFilters { get; } = new();
     public ObservableCollection<VendorZoneGroup> Zones { get; } = new();
     public ObservableCollection<CharacterVendorResetStatus> ResetStatuses { get; } = new();
+
+    public string ItemQuery
+    {
+        get => _itemQuery;
+        set
+        {
+            if (!SetProperty(ref _itemQuery, value))
+            {
+                return;
+            }
+
+            if (_isSyncingItemQuery)
+            {
+                return;
+            }
+
+            _selectedItemTypeId = null;
+            if (_selectedItemSuggestion is not null)
+            {
+                _selectedItemSuggestion = null;
+                OnPropertyChanged(nameof(SelectedItemSuggestion));
+            }
+
+            RefreshItemSuggestions();
+        }
+    }
+
+    public VendorItemSuggestionViewModel? SelectedItemSuggestion
+    {
+        get => _selectedItemSuggestion;
+        set
+        {
+            if (!SetProperty(ref _selectedItemSuggestion, value))
+            {
+                return;
+            }
+
+            if (value is null)
+            {
+                if (!_isSyncingItemQuery)
+                {
+                    _selectedItemTypeId = null;
+                }
+
+                return;
+            }
+
+            _selectedItemTypeId = value.TypeId;
+            _isSyncingItemQuery = true;
+            ItemQuery = value.Name;
+            _isSyncingItemQuery = false;
+            _suppressItemSuggestions = true;
+            OnPropertyChanged(nameof(HasItemSuggestions));
+
+            var custom = Categories.FirstOrDefault(category => category.IsCustom);
+            if (custom is not null)
+            {
+                custom.IsSelected = true;
+            }
+
+            PersistVendorPreferences(includeMoneyThreshold: false);
+        }
+    }
+
+    public bool HasItemSuggestions => !_suppressItemSuggestions && ItemSuggestions.Count > 0;
 
     public VendorRouteResult? Result
     {
@@ -160,6 +237,9 @@ public sealed class VendorRoutesViewModel : ObservableObject
             ResetStatuses.Clear();
             CharacterFilters.Clear();
             _selectedCharacterFilter = null;
+            ItemSuggestions.Clear();
+            _suppressItemSuggestions = false;
+            OnPropertyChanged(nameof(HasItemSuggestions));
             OnPropertyChanged(nameof(SelectedCharacterFilter));
             OnPropertyChanged(nameof(HasResults));
             OnPropertyChanged(nameof(RouteCount));
@@ -284,8 +364,95 @@ public sealed class VendorRoutesViewModel : ObservableObject
         OnPropertyChanged(nameof(FullyResetSummary));
     }
 
+    private void RefreshItemSuggestions()
+    {
+        ItemSuggestions.Clear();
+        _suppressItemSuggestions = false;
+        var query = _itemQuery.Trim();
+        var data = _host.GameData;
+
+        if (query.Length < 2 || data is null)
+        {
+            OnPropertyChanged(nameof(HasItemSuggestions));
+            return;
+        }
+
+        var matches = data.Items.Values
+            .Where(item =>
+                item.Name.Contains(query, StringComparison.OrdinalIgnoreCase) ||
+                item.InternalName.Contains(query, StringComparison.OrdinalIgnoreCase))
+            .OrderBy(item => item.Name.StartsWith(query, StringComparison.OrdinalIgnoreCase) ? 0 :
+                item.InternalName.StartsWith(query, StringComparison.OrdinalIgnoreCase) ? 1 : 2)
+            .ThenBy(item => item.Name, StringComparer.OrdinalIgnoreCase)
+            .Take(8);
+
+        foreach (var item in matches)
+        {
+            ItemSuggestions.Add(new VendorItemSuggestionViewModel
+            {
+                TypeId = item.TypeId,
+                Name = item.Name,
+                Detail = item.InternalName
+            });
+        }
+
+        OnPropertyChanged(nameof(HasItemSuggestions));
+    }
+
+    private bool TryResolveCustomItem()
+    {
+        if (_selectedItemTypeId.HasValue)
+        {
+            return true;
+        }
+
+        var query = _itemQuery.Trim();
+        if (query.Length == 0)
+        {
+            StatusMessage = "Type an item name to search for.";
+            return false;
+        }
+
+        var data = _host.GameData;
+        var item = data?.Items.Values.FirstOrDefault(value =>
+                       string.Equals(value.Name, query, StringComparison.OrdinalIgnoreCase))
+                   ?? data?.Items.Values.FirstOrDefault(value =>
+                       string.Equals(value.InternalName, query, StringComparison.OrdinalIgnoreCase));
+
+        if (item is not null)
+        {
+            SelectItem(item);
+            return true;
+        }
+
+        if (ItemSuggestions.Count == 1)
+        {
+            SelectedItemSuggestion = ItemSuggestions[0];
+            return true;
+        }
+
+        StatusMessage = ItemSuggestions.Count == 0
+            ? $"No item matches \"{query}\"."
+            : "Choose one of the matching items first.";
+        return false;
+    }
+
+    private void SelectItem(ItemRecord item) =>
+        SelectedItemSuggestion = new VendorItemSuggestionViewModel
+        {
+            TypeId = item.TypeId,
+            Name = item.Name,
+            Detail = item.InternalName
+        };
+
     private async Task SearchAsync()
     {
+        if (Categories.Any(category => category.IsCustom && category.IsSelected) &&
+            !TryResolveCustomItem())
+        {
+            return;
+        }
+
         IsSearching = true;
         try
         {
@@ -322,6 +489,7 @@ public sealed class VendorRoutesViewModel : ObservableObject
             .ToDictionary(
                 category => category.Category.ToString(),
                 category => category.MinimumValue);
+        settings.VendorCustomItemName = ItemQuery.Trim();
 
         if (includeMoneyThreshold)
         {
@@ -345,7 +513,9 @@ public sealed class VendorRoutesViewModel : ObservableObject
         {
             Categories = selected,
             MinimumVendorMoney = MinimumVendorMoney,
-            MinimumCategoryValue = minimums
+            MinimumCategoryValue = minimums,
+            CustomItemTypeId = _selectedItemTypeId,
+            CustomItemName = string.IsNullOrWhiteSpace(ItemQuery) ? null : ItemQuery.Trim()
         };
     }
 
@@ -375,6 +545,7 @@ public sealed class VendorCategoryFilterViewModel : ObservableObject
     public SellCategory Category { get; init; }
     public string Name { get; init; } = string.Empty;
     public string Description { get; init; } = string.Empty;
+    public bool IsCustom => Category == SellCategory.Custom;
 
     public bool IsSelected
     {
@@ -387,4 +558,11 @@ public sealed class VendorCategoryFilterViewModel : ObservableObject
         get => _minimumValue;
         set => SetProperty(ref _minimumValue, Math.Max(0, value));
     }
+}
+
+public sealed class VendorItemSuggestionViewModel
+{
+    public int TypeId { get; init; }
+    public string Name { get; init; } = string.Empty;
+    public string Detail { get; init; } = string.Empty;
 }

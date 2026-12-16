@@ -470,6 +470,51 @@ public sealed class VendorRouteTests
     }
 
     [Fact]
+    public void CustomItem_FindsVendorsThatBuyIt()
+    {
+        var service = new VendorRouteService();
+        var character = TestData.BuildCharacter("Ana", 35);
+        var scan = new CharacterScanResult { Characters = new[] { character } };
+
+        var result = service.Build(
+            TestData.BuildSnapshot(),
+            scan,
+            new VendorRouteQuery
+            {
+                Categories = new HashSet<SellCategory> { SellCategory.Custom },
+                MinimumVendorMoney = 0,
+                CustomItemName = "Human Skull"
+            },
+            Now);
+
+        var route = FindRoute(result, "Amutasa");
+        var offer = Assert.Single(route.Offers, value => value.Category == SellCategory.Custom);
+        Assert.Equal("Human Skull", offer.CategoryName);
+        Assert.True(offer.IsSelected);
+    }
+
+    [Fact]
+    public void CustomItem_WithNoBuyer_ReturnsNoRoutes()
+    {
+        var service = new VendorRouteService();
+        var character = TestData.BuildCharacter("Ana", 35);
+        var scan = new CharacterScanResult { Characters = new[] { character } };
+
+        var result = service.Build(
+            TestData.BuildSnapshot(),
+            scan,
+            new VendorRouteQuery
+            {
+                Categories = new HashSet<SellCategory> { SellCategory.Custom },
+                MinimumVendorMoney = 0,
+                CustomItemTypeId = 1
+            },
+            Now);
+
+        Assert.Empty(result.Zones);
+    }
+
+    [Fact]
     public void MetalArmorVendor_ListsRestrictionsAndMatchesGearOnly()
     {
         var service = new VendorRouteService();
