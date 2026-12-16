@@ -24,7 +24,7 @@ jobs:
 
       - uses: actions/setup-dotnet@v4
         with:
-          dotnet-version: "9.0.x"
+          dotnet-version: "10.0.x"
 
       - name: Resolve version
         id: version
@@ -50,14 +50,24 @@ jobs:
       - name: Test
         run: dotnet test GorgonNexus.sln -c Release --no-build
 
-      - name: Publish
-        run: dotnet publish src/GorgonNexus.App/GorgonNexus.App.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o publish/win-x64
+      - name: Publish framework-dependent build
+        run: dotnet publish src/GorgonNexus.App/GorgonNexus.App.csproj -c Release -r win-x64 --self-contained false -p:PublishSingleFile=true -o publish/framework
+
+      - name: Publish portable build
+        run: dotnet publish src/GorgonNexus.App/GorgonNexus.App.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:DistributionFlavor=Portable -o publish/portable
+
+      - name: Download .NET Desktop Runtime
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force installer/redist | Out-Null
+          Invoke-WebRequest -Uri "https://aka.ms/dotnet/10.0/windowsdesktop-runtime-win-x64.exe" -OutFile "installer/redist/windowsdesktop-runtime-win-x64.exe"
 
       - name: Package portable zip
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force artifacts | Out-Null
-          Compress-Archive -Path publish/win-x64/GorgonNexus.exe -DestinationPath "artifacts/GorgonNexus-${{ steps.version.outputs.version }}-win-x64.zip"
+          Compress-Archive -Path publish/portable/GorgonNexus.exe -DestinationPath "artifacts/GorgonNexus-${{ steps.version.outputs.version }}-win-x64.zip"
+          Copy-Item publish/framework/GorgonNexus.exe artifacts/GorgonNexus-framework.exe
 
       - name: Install Inno Setup
         run: choco install innosetup --no-progress -y
@@ -74,7 +84,8 @@ jobs:
         run: |
           $tag = "v${{ steps.version.outputs.version }}"
           $assets = @(
-            "publish/win-x64/GorgonNexus.exe#Portable executable",
+            "artifacts/GorgonNexus-framework.exe#Framework-dependent executable",
+            "publish/portable/GorgonNexus.exe#Portable executable",
             "artifacts/GorgonNexus-${{ steps.version.outputs.version }}-win-x64.zip#Portable zip",
             "artifacts/GorgonNexusSetup-${{ steps.version.outputs.version }}.exe#Per-user installer"
           )

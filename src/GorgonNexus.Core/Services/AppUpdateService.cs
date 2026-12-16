@@ -11,6 +11,12 @@ public sealed class AppUpdateService
 {
     private static readonly HttpClient Client = CreateClient();
 
+#if PORTABLE_BUILD
+    private const string PreferredAssetName = "GorgonNexus.exe";
+#else
+    private const string PreferredAssetName = "GorgonNexus-framework.exe";
+#endif
+
     public string CurrentVersion =>
         typeof(AppUpdateService).Assembly.GetName().Version?.ToString(3) ?? "0.0.0";
 
@@ -251,7 +257,8 @@ public sealed class AppUpdateService
             .ToList();
 
         return candidates
-            .OrderByDescending(asset => string.Equals(asset.Name, "GorgonNexus.exe", StringComparison.OrdinalIgnoreCase))
+            .OrderByDescending(asset => string.Equals(asset.Name, PreferredAssetName, StringComparison.OrdinalIgnoreCase))
+            .ThenByDescending(asset => string.Equals(asset.Name, "GorgonNexus.exe", StringComparison.OrdinalIgnoreCase))
             .ThenByDescending(asset => asset.Name.EndsWith(".exe", StringComparison.OrdinalIgnoreCase))
             .ThenByDescending(asset => asset.Name.Contains("win", StringComparison.OrdinalIgnoreCase))
             .ThenByDescending(asset => asset.Name.Contains("x64", StringComparison.OrdinalIgnoreCase))

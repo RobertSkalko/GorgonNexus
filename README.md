@@ -2,7 +2,7 @@
 
 Gorgon Nexus is a Windows companion app for Project Gorgon. It keeps a local copy of the live game data catalogue, reads character exports from the game's `Reports` folder, and provides focused tools for Work Orders and vendor selling routes.
 
-The app is built with C# and WPF on .NET 9, uses a dark interface, runs in the system tray, and can update both game data and itself from GitHub Releases.
+The app is built with C# and WPF on .NET 10, uses a dark interface, runs in the system tray, and can update both game data and itself from GitHub Releases.
 
 ## Features
 
@@ -59,9 +59,9 @@ The app is built with C# and WPF on .NET 9, uses a dark interface, runs in the s
 ## Requirements
 
 - Windows 10 or Windows 11, 64-bit.
-- .NET 9 Desktop Runtime for running a framework-dependent build.
+- .NET 10 Desktop Runtime for the framework-dependent build. The setup package installs it automatically when it is missing.
 - Project Gorgon installed with character reports exported to the default Reports folder, or a custom game folder selected in Settings.
-- .NET 9 SDK for building from source.
+- .NET 10 SDK for building from source.
 
 ## Getting started
 
@@ -100,7 +100,11 @@ Old data versions are removed after a successful update. Downloads run in a temp
 
 Gorgon Nexus checks `RobertSkalko/GorgonNexus` on GitHub Releases by default. The owner and repository can be changed in Settings; leaving either field blank falls back to the official repository.
 
-The latest release is read from the GitHub Releases API. For self-updates to work, the release must include the portable `GorgonNexus.exe` asset. A `.zip` asset containing `GorgonNexus.exe` also works, and installer packages are skipped. The release tag must use semantic versioning such as `v0.2.1`; the app compares that tag against its own version.
+The latest release is read from the GitHub Releases API. The app picks the asset that matches its own build: `GorgonNexus-framework.exe` for the installed framework-dependent build, or `GorgonNexus.exe` for the portable self-contained build. A `.zip` asset containing `GorgonNexus.exe` also works, and installer packages are skipped. The release tag must use semantic versioning such as `v0.3.0`; the app compares that tag against its own version.
+
+The setup package installs the .NET 10 Desktop Runtime once if it is missing. Installed copies therefore download only the small framework-dependent executable for each update, while the portable self-contained build still downloads the full package because it carries the runtime inside the executable. Installing the runtime is a one-time step, and Windows may ask for permission to install it.
+
+Copies installed before `0.3.0` use the self-contained build. Running the `0.3.0` setup package over them switches to the framework-dependent build so later updates stay small.
 
 After downloading an update, the app stages the executable under `%LOCALAPPDATA%\GorgonNexus\Updates` and uses a small restart script to replace the running executable and relaunch the app. The installer places the app in `%LOCALAPPDATA%\Programs\GorgonNexus`, so self-updates do not need administrator rights.
 
@@ -110,11 +114,12 @@ Automatic updates are shown in a banner at the top of the window with download p
 
 Each GitHub release provides:
 
-- `GorgonNexus.exe`: portable single-file build that also feeds the in-app updater.
-- `GorgonNexus-{version}-win-x64.zip`: the same executable in a zip archive.
-- `GorgonNexusSetup-{version}.exe`: per-user installer with Start Menu and optional desktop shortcuts.
+- `GorgonNexus-framework.exe`: small framework-dependent build used by the installer and by in-app updates.
+- `GorgonNexus.exe`: portable self-contained build with the runtime included.
+- `GorgonNexus-{version}-win-x64.zip`: the portable executable in a zip archive.
+- `GorgonNexusSetup-{version}.exe`: per-user installer with Start Menu and optional desktop shortcuts; installs the .NET Desktop Runtime when needed.
 
-Pushing a tag such as `v0.2.1` runs `.github/workflows/release.yml`, which builds, tests, packages, and publishes the release assets automatically.
+Pushing a tag such as `v0.3.0` runs `.github/workflows/release.yml`, which builds, tests, packages, and publishes the release assets automatically.
 
 ## Build
 
