@@ -227,7 +227,7 @@ public partial class MainWindow : Window
         FlashWindowEx(ref info);
     }
 
-    private void ShowFromTray()
+    public void ShowFromTray()
     {
         Show();
         if (WindowState == WindowState.Minimized)

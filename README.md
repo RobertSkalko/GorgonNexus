@@ -78,7 +78,9 @@ The app is built with C# and WPF on .NET 9, uses a dark interface, runs in the s
 
 Closing the main window hides the app to the system tray by default. Use the tray icon to restore the window or exit the app. Restoring keeps the window in the state it had before hiding, including maximized. This behavior can be changed in Settings, along with the option to start minimized.
 
-Gorgon Nexus does not use Windows toast or tray balloon notifications. Work-order alerts stay inside the app and are surfaced by the highlighted notification button in the header. Click the button to read or dismiss the alerts.
+Gorgon Nexus allows only one running copy. Launching the app again restores and focuses the window that is already open instead of adding another tray icon. Closing the app from the tray menu exits it completely.
+
+Gorgon Nexus does not use Windows toast notifications. Work-order alerts stay inside the app and are surfaced by the highlighted notification button in the header. Click the button to read or dismiss the alerts. A tray balloon is used only to announce that a downloaded app update is ready to install.
 
 ## Updates
 
