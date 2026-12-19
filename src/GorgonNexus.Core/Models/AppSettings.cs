@@ -31,6 +31,8 @@ public sealed class AppUpdateCheck
     public bool UpdateAvailable { get; init; }
     public string? AssetName { get; init; }
     public string? AssetUrl { get; init; }
+    public string? AssetSha256 { get; init; }
+    public string? ChecksumsUrl { get; init; }
     public string? ReleaseUrl { get; init; }
     public string? Notes { get; init; }
     public string? Error { get; init; }

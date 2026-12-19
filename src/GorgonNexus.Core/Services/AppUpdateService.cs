@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.IO.Compression;
 using System.Net.Http.Headers;
+using System.Security.Cryptography;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using GorgonNexus.Core.Models;
@@ -63,6 +64,7 @@ public sealed class AppUpdateService
 
             var latest = AppVersion.Normalize(release.TagName);
             var asset = SelectAsset(release.Assets);
+            var checksumAsset = FindChecksumAsset(release.Assets);
             var updateAvailable = AppVersion.Compare(latest, CurrentVersion) > 0;
 
             return new AppUpdateCheck
@@ -73,6 +75,8 @@ public sealed class AppUpdateService
                 UpdateAvailable = updateAvailable,
                 AssetName = asset?.Name,
                 AssetUrl = asset?.BrowserDownloadUrl,
+                AssetSha256 = ReleaseChecksums.Normalize(asset?.Digest),
+                ChecksumsUrl = checksumAsset?.BrowserDownloadUrl,
                 ReleaseUrl = release.HtmlUrl,
                 Notes = release.Body
             };
@@ -116,6 +120,21 @@ public sealed class AppUpdateService
 
         try
         {
+            string? expectedHash;
+            try
+            {
+                expectedHash = await ResolveExpectedChecksumAsync(check, assetName, cancellationToken);
+            }
+            catch (Exception error) when (error is not OperationCanceledException)
+            {
+                return new AppUpdateDownloadResult
+                {
+                    Downloaded = false,
+                    Version = check.LatestVersion,
+                    Message = $"Could not verify the update checksum: {error.Message}"
+                };
+            }
+
             using var response = await Client.GetAsync(
                 check.AssetUrl,
                 HttpCompletionOption.ResponseHeadersRead,
@@ -131,6 +150,7 @@ public sealed class AppUpdateService
 
             var buffer = new byte[81920];
             long received = 0;
+            using var hasher = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
             await using (var source = await response.Content.ReadAsStreamAsync(cancellationToken))
             await using (var target = File.Create(downloadPath))
             {
@@ -138,6 +158,7 @@ public sealed class AppUpdateService
                 while ((read = await source.ReadAsync(buffer, cancellationToken)) > 0)
                 {
                     await target.WriteAsync(buffer.AsMemory(0, read), cancellationToken);
+                    hasher.AppendData(buffer, 0, read);
                     received += read;
                     progress?.Report(new AppUpdateDownloadProgress
                     {
@@ -146,6 +167,17 @@ public sealed class AppUpdateService
                         TotalBytes = totalBytes
                     });
                 }
+            }
+
+            var actualHash = Convert.ToHexString(hasher.GetHashAndReset()).ToLowerInvariant();
+            if (expectedHash is not null && !ReleaseChecksums.Matches(expectedHash, actualHash))
+            {
+                return new AppUpdateDownloadResult
+                {
+                    Downloaded = false,
+                    Version = check.LatestVersion,
+                    Message = "The update download did not pass its SHA-256 integrity check. Please try again."
+                };
             }
 
             var executable = downloadPath;
@@ -269,7 +301,7 @@ public sealed class AppUpdateService
             .Where(asset => !asset.Name.Contains("source", StringComparison.OrdinalIgnoreCase))
             .Where(asset => !IsInstallerAsset(asset.Name))
             .Where(asset => !asset.Name.EndsWith(".pdb", StringComparison.OrdinalIgnoreCase))
-            .Where(asset => !asset.Name.EndsWith(".sha256", StringComparison.OrdinalIgnoreCase))
+            .Where(asset => !IsChecksumAsset(asset.Name))
             .ToList();
 
         return candidates
@@ -281,6 +313,47 @@ public sealed class AppUpdateService
             .ThenByDescending(asset => asset.Name.EndsWith(".zip", StringComparison.OrdinalIgnoreCase))
             .FirstOrDefault();
     }
+
+    private static GitHubAsset? FindChecksumAsset(IReadOnlyList<GitHubAsset>? assets)
+    {
+        if (assets is null || assets.Count == 0)
+        {
+            return null;
+        }
+
+        return assets
+            .Where(asset => !string.IsNullOrWhiteSpace(asset.BrowserDownloadUrl))
+            .Where(asset => IsChecksumAsset(asset.Name))
+            .OrderByDescending(asset => string.Equals(asset.Name, ReleaseChecksums.FileName, StringComparison.OrdinalIgnoreCase))
+            .FirstOrDefault();
+    }
+
+    private static async Task<string?> ResolveExpectedChecksumAsync(
+        AppUpdateCheck check,
+        string assetName,
+        CancellationToken cancellationToken)
+    {
+        var digest = ReleaseChecksums.Normalize(check.AssetSha256);
+        if (digest is not null)
+        {
+            return digest;
+        }
+
+        if (string.IsNullOrWhiteSpace(check.ChecksumsUrl))
+        {
+            return null;
+        }
+
+        var content = await Client.GetStringAsync(check.ChecksumsUrl, cancellationToken);
+        return ReleaseChecksums.Find(content, assetName);
+    }
+
+    private static bool IsChecksumAsset(string name) =>
+        string.Equals(name, ReleaseChecksums.FileName, StringComparison.OrdinalIgnoreCase) ||
+        name.EndsWith(".sha256", StringComparison.OrdinalIgnoreCase) ||
+        name.EndsWith(".sha256sum", StringComparison.OrdinalIgnoreCase) ||
+        name.EndsWith(".sha256sums", StringComparison.OrdinalIgnoreCase) ||
+        name.Contains("checksum", StringComparison.OrdinalIgnoreCase);
 
     private static bool IsInstallerAsset(string name) =>
         name.Contains("setup", StringComparison.OrdinalIgnoreCase) ||
@@ -321,5 +394,8 @@ public sealed class AppUpdateService
 
         [JsonPropertyName("browser_download_url")]
         public string? BrowserDownloadUrl { get; set; }
+
+        [JsonPropertyName("digest")]
+        public string? Digest { get; set; }
     }
 }

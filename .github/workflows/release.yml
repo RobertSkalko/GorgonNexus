@@ -92,6 +92,21 @@ jobs:
         run: |
           & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" "/DMyAppVersion=${{ steps.version.outputs.version }}" "installer\GorgonNexus.iss"
 
+      - name: Generate checksums
+        shell: pwsh
+        run: |
+          $files = @(
+            "artifacts/GorgonNexus-framework.exe",
+            "publish/portable/GorgonNexus.exe",
+            "artifacts/GorgonNexus-${{ steps.version.outputs.version }}-win-x64.zip",
+            "artifacts/GorgonNexusSetup-${{ steps.version.outputs.version }}.exe"
+          )
+          $lines = foreach ($file in $files) {
+            $hash = (Get-FileHash -Path $file -Algorithm SHA256).Hash.ToLowerInvariant()
+            "$hash  $(Split-Path -Leaf $file)"
+          }
+          Set-Content -Path artifacts/SHA256SUMS.txt -Value $lines -Encoding ascii
+
       - name: Publish release
         shell: pwsh
         env:
@@ -103,7 +118,8 @@ jobs:
             "artifacts/GorgonNexus-framework.exe#Framework-dependent executable",
             "publish/portable/GorgonNexus.exe#Portable executable",
             "artifacts/GorgonNexus-${{ steps.version.outputs.version }}-win-x64.zip#Portable zip",
-            "artifacts/GorgonNexusSetup-${{ steps.version.outputs.version }}.exe#Per-user installer"
+            "artifacts/GorgonNexusSetup-${{ steps.version.outputs.version }}.exe#Per-user installer",
+            "artifacts/SHA256SUMS.txt#SHA-256 checksums"
           )
           gh release view $tag --json tagName *> $null
           if ($LASTEXITCODE -eq 0) {

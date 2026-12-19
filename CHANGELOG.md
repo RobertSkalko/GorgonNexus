@@ -2,6 +2,16 @@
 
 All notable changes to Gorgon Nexus are listed here. Each release section is published as the GitHub release notes and bundled into the app for the What's New screen. Entries start with 0.1.7, the first release built by the automated release workflow.
 
+## [0.4.1] - 2026-12-19
+
+### Added
+- SHA-256 checksum verification for app updates. Each download is hashed while it streams and compared against the release checksum before it is staged.
+- SHA256SUMS.txt is now published with each GitHub release for manual verification.
+
+### Changed
+- The release workflow generates SHA-256 checksums for all four release assets.
+- Settings explains that app updates are verified before installing.
+
 ## [0.4.0] - 2026-12-19
 
 ### Added

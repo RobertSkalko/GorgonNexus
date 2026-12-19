@@ -126,7 +126,7 @@
                                            FontSize="12"
                                            FontWeight="SemiBold"
                                            Foreground="{DynamicResource TextPrimaryBrush}" />
-                                <TextBlock Text="Gorgon Nexus checks the latest GitHub release for the build that matches this copy. Installed copies download the small framework-dependent build; portable copies download the full self-contained build. Installer packages are ignored. After an update, Gorgon Nexus shows what's new."
+                                <TextBlock Text="Gorgon Nexus checks the latest GitHub release for the build that matches this copy. Installed copies download the small framework-dependent build; portable copies download the full self-contained build. Installer packages are ignored. Each download is verified against the release's SHA-256 checksum before it is installed. After an update, Gorgon Nexus shows what's new."
                                            Margin="0,7,0,0"
                                            FontSize="11"
                                            TextWrapping="Wrap"
