@@ -2,6 +2,13 @@
 
 All notable changes to Gorgon Nexus are listed here. Each release section is published as the GitHub release notes and bundled into the app for the What's New screen. Entries start with 0.1.7, the first release built by the automated release workflow.
 
+## [0.4.3] - 2026-12-19
+
+### Changed
+- The header badge next to Gorgon Nexus now shows the app version instead of the game data version.
+- The game data version is only shown in the bottom-right status bar.
+- Removed duplicate refresh and status text from the top-right header and bottom-left status bar.
+
 ## [0.4.2] - 2026-12-19
 
 ### Added

@@ -53,23 +53,11 @@
                         <Border Style="{StaticResource PillBorderStyle}"
                                 Margin="12,0,0,0"
                                 VerticalAlignment="Center">
-                            <TextBlock Text="{Binding DataVersionText}"
+                            <TextBlock Text="{Binding AppVersionNumber}"
+                                       ToolTip="App version"
                                        FontSize="11"
                                        Foreground="{DynamicResource TextMutedBrush}" />
                         </Border>
-                    </StackPanel>
-
-                    <StackPanel Grid.Column="1"
-                                Orientation="Horizontal"
-                                HorizontalAlignment="Right"
-                                VerticalAlignment="Center"
-                                Margin="0,0,10,0">
-                        <TextBlock Text="{Binding StatusText}"
-                                   VerticalAlignment="Center"
-                                   MaxWidth="540"
-                                   TextTrimming="CharacterEllipsis"
-                                   FontSize="11"
-                                   Foreground="{DynamicResource TextMutedBrush}" />
                     </StackPanel>
 
                     <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
@@ -402,17 +390,6 @@
                         <ColumnDefinition Width="*" />
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
-                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                        <TextBlock Text="{Binding BusyText}"
-                                   FontSize="11"
-                                   Foreground="{DynamicResource AccentBrush}"
-                                   TextTrimming="CharacterEllipsis" />
-                        <TextBlock Text="{Binding StatusText}"
-                                   FontSize="11"
-                                   Foreground="{DynamicResource TextMutedBrush}"
-                                   Margin="10,0,0,0"
-                                   TextTrimming="CharacterEllipsis" />
-                    </StackPanel>
                     <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
                         <TextBlock Text="{Binding AppVersionText}"
                                    FontSize="11"

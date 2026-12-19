@@ -124,7 +124,7 @@ Old data versions are removed after a successful update. Downloads run in a temp
 
 Gorgon Nexus checks `RobertSkalko/GorgonNexus` on GitHub Releases by default. The owner and repository can be changed in Settings; leaving either field blank falls back to the official repository.
 
-The latest release is read from the GitHub Releases API. The app picks the asset that matches its own build: `GorgonNexus-framework.exe` for the installed framework-dependent build, or `GorgonNexus.exe` for the portable self-contained build. A `.zip` asset containing `GorgonNexus.exe` also works, and installer packages are skipped. The release tag must use semantic versioning such as `v0.4.2`; the app compares that tag against its own version.
+The latest release is read from the GitHub Releases API. The app picks the asset that matches its own build: `GorgonNexus-framework.exe` for the installed framework-dependent build, or `GorgonNexus.exe` for the portable self-contained build. A `.zip` asset containing `GorgonNexus.exe` also works, and installer packages are skipped. The release tag must use semantic versioning such as `v0.4.3`; the app compares that tag against its own version.
 
 The setup package installs the .NET 10 Desktop Runtime once if it is missing. Installed copies therefore download only the small framework-dependent executable for each update, while the portable self-contained build still downloads the full package because it carries the runtime inside the executable. Installing the runtime is a one-time step, and Windows may ask for permission to install it.
 
@@ -160,7 +160,7 @@ Each GitHub release provides:
 - `GorgonNexusSetup-{version}.exe`: per-user installer with Start Menu and optional desktop shortcuts; installs the .NET Desktop Runtime when needed.
 - `SHA256SUMS.txt`: SHA-256 checksums for the four assets above.
 
-Pushing a tag such as `v0.4.2` runs `.github/workflows/release.yml`, which builds, tests, packages, generates `SHA256SUMS.txt`, publishes the release assets automatically, and publishes the matching `CHANGELOG.md` section as the release notes. The workflow fails if `CHANGELOG.md` has no section for the version being released.
+Pushing a tag such as `v0.4.3` runs `.github/workflows/release.yml`, which builds, tests, packages, generates `SHA256SUMS.txt`, publishes the release assets automatically, and publishes the matching `CHANGELOG.md` section as the release notes. The workflow fails if `CHANGELOG.md` has no section for the version being released.
 
 ## Build
 
@@ -197,7 +197,7 @@ The installer is written to `artifacts\GorgonNexusSetup-{version}.exe`.
 To publish a release, add the release notes to `CHANGELOG.md`, bump the version in `Directory.Build.props` to match, commit both, then push a matching tag:
 
 ```powershell
-git tag v0.4.2
+git tag v0.4.3
 git push origin master --tags
 ```
 
@@ -222,7 +222,7 @@ Versions follow `x.y.z`:
 - `y` changes for a new feature or major overhaul.
 - `z` changes for minor additions, tweaks, and fixes.
 
-The current release is `0.4.2`.
+The current release is `0.4.3`.
 
 ## Feedback
 

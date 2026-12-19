@@ -198,6 +198,7 @@ public sealed class MainViewModel : ObservableObject
         $"{ReadyWorkOrderCharacters} work-order ready · {FullyResetCharacters} vendor-ready characters";
 
     public string AppVersionText => $"Gorgon Nexus {_host.CurrentVersion}";
+    public string AppVersionNumber => _host.CurrentVersion;
 
     public bool IsNotificationOpen
     {
