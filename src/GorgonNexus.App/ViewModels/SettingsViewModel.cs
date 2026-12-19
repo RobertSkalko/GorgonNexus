@@ -28,6 +28,7 @@ public sealed class SettingsViewModel : ObservableObject
         BrowseGameFolderCommand = new RelayCommand(BrowseGameFolder);
         SaveCommand = new AsyncRelayCommand(SaveAsync);
         OpenAppDataCommand = new RelayCommand(() => OpenFolder(AppPaths.Root));
+        ViewWhatsNewCommand = new RelayCommand(() => ViewWhatsNewRequested?.Invoke(this, EventArgs.Empty));
         LoadFromSettings();
     }
 
@@ -93,10 +94,16 @@ public sealed class SettingsViewModel : ObservableObject
 
     public string AppDataFolder => AppPaths.Root;
     public string DefaultGameFolder => AppPaths.DefaultGameFolder;
+    public string AppVersionText => $"Gorgon Nexus {_host.CurrentVersion}";
+    public string BuildFlavorText => _host.BuildFlavorText;
+    public bool IsPortableBuild => _host.IsPortableBuild;
 
     public ICommand BrowseGameFolderCommand { get; }
     public ICommand SaveCommand { get; }
     public ICommand OpenAppDataCommand { get; }
+    public ICommand ViewWhatsNewCommand { get; }
+
+    public event EventHandler? ViewWhatsNewRequested;
 
     public void LoadFromSettings()
     {

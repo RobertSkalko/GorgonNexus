@@ -30,6 +30,8 @@ public partial class App : System.Windows.Application
         }
 
         DispatcherUnhandledException += OnDispatcherUnhandledException;
+        AppDomain.CurrentDomain.UnhandledException += OnAppDomainUnhandledException;
+        TaskScheduler.UnobservedTaskException += OnUnobservedTaskException;
         _showWindowEvent = new EventWaitHandle(false, EventResetMode.AutoReset, ShowWindowEventName);
         _showWindowRegistration = ThreadPool.RegisterWaitForSingleObject(
             _showWindowEvent,
@@ -38,22 +40,40 @@ public partial class App : System.Windows.Application
             Timeout.Infinite,
             executeOnlyOnce: false);
 
-        _host = new AppHost();
-        var viewModel = new MainViewModel(_host);
-        var window = new MainWindow(viewModel, _host);
-        MainWindow = window;
-        window.Show();
-        _ = viewModel.InitializeAsync();
+        try
+        {
+            _host = new AppHost();
+            var viewModel = new MainViewModel(_host);
+            var window = new MainWindow(viewModel, _host);
+            MainWindow = window;
+            window.Show();
+            _ = viewModel.InitializeAsync();
+        }
+        catch (Exception error)
+        {
+            WriteErrorLog(error);
+            System.Windows.MessageBox.Show(
+                $"Gorgon Nexus could not start.{Environment.NewLine}{Environment.NewLine}{error.Message}{Environment.NewLine}{Environment.NewLine}Details were saved to {ErrorLogPath}",
+                "Gorgon Nexus error",
+                MessageBoxButton.OK,
+                MessageBoxImage.Error);
+            Shutdown();
+        }
     }
 
     protected override void OnExit(ExitEventArgs e)
     {
+        DispatcherUnhandledException -= OnDispatcherUnhandledException;
+        AppDomain.CurrentDomain.UnhandledException -= OnAppDomainUnhandledException;
+        TaskScheduler.UnobservedTaskException -= OnUnobservedTaskException;
         _showWindowRegistration?.Unregister(null);
         _showWindowEvent?.Dispose();
         _instanceMutex?.Dispose();
         _host?.Dispose();
         base.OnExit(e);
     }
+
+    private static string ErrorLogPath => Path.Combine(AppPaths.Root, "errors.log");
 
     private static void NotifyExistingInstance()
     {
@@ -80,26 +100,48 @@ public partial class App : System.Windows.Application
         }
     }
 
-    private static void OnDispatcherUnhandledException(
-        object sender,
-        DispatcherUnhandledExceptionEventArgs e)
+    private static void WriteErrorLog(Exception exception)
     {
         try
         {
             Directory.CreateDirectory(AppPaths.Root);
             File.AppendAllText(
-                Path.Combine(AppPaths.Root, "errors.log"),
-                $"{DateTimeOffset.Now:O} {e.Exception}{Environment.NewLine}{Environment.NewLine}");
+                ErrorLogPath,
+                $"{DateTimeOffset.Now:O} {exception}{Environment.NewLine}{Environment.NewLine}");
         }
         catch
         {
         }
+    }
 
+    private static void OnDispatcherUnhandledException(
+        object? sender,
+        DispatcherUnhandledExceptionEventArgs e)
+    {
+        WriteErrorLog(e.Exception);
         System.Windows.MessageBox.Show(
-            e.Exception.Message,
+            $"{e.Exception.Message}{Environment.NewLine}{Environment.NewLine}Details were saved to {ErrorLogPath}",
             "Gorgon Nexus error",
             MessageBoxButton.OK,
             MessageBoxImage.Error);
         e.Handled = true;
+    }
+
+    private static void OnAppDomainUnhandledException(object? sender, UnhandledExceptionEventArgs e)
+    {
+        if (e.ExceptionObject is Exception exception)
+        {
+            WriteErrorLog(exception);
+        }
+        else
+        {
+            WriteErrorLog(new InvalidOperationException(e.ExceptionObject?.ToString() ?? "Unknown error"));
+        }
+    }
+
+    private static void OnUnobservedTaskException(object? sender, UnobservedTaskExceptionEventArgs e)
+    {
+        WriteErrorLog(e.Exception);
+        e.SetObserved();
     }
 }

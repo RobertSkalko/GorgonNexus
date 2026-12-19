@@ -18,6 +18,8 @@ The app is built with C# and WPF on .NET 10, uses a dark interface, runs in the 
 - Starts maximized by default; starting maximized and starting hidden in the tray can both be changed in Settings.
 - Shows alerts only inside the app through a highlighted notification button and notification panel.
 - Supports optional automatic update checks and a manual "Check app update" action.
+- Shows a What's New window after an app update, with release notes for the new version.
+- Shows the app version and game data version in the status bar, and lets you reopen the release notes from Settings.
 - Uses a dark theme designed for low eye strain while keeping status colors readable.
 
 ### Work Orders
@@ -100,15 +102,23 @@ Old data versions are removed after a successful update. Downloads run in a temp
 
 Gorgon Nexus checks `RobertSkalko/GorgonNexus` on GitHub Releases by default. The owner and repository can be changed in Settings; leaving either field blank falls back to the official repository.
 
-The latest release is read from the GitHub Releases API. The app picks the asset that matches its own build: `GorgonNexus-framework.exe` for the installed framework-dependent build, or `GorgonNexus.exe` for the portable self-contained build. A `.zip` asset containing `GorgonNexus.exe` also works, and installer packages are skipped. The release tag must use semantic versioning such as `v0.3.0`; the app compares that tag against its own version.
+The latest release is read from the GitHub Releases API. The app picks the asset that matches its own build: `GorgonNexus-framework.exe` for the installed framework-dependent build, or `GorgonNexus.exe` for the portable self-contained build. A `.zip` asset containing `GorgonNexus.exe` also works, and installer packages are skipped. The release tag must use semantic versioning such as `v0.4.0`; the app compares that tag against its own version.
 
 The setup package installs the .NET 10 Desktop Runtime once if it is missing. Installed copies therefore download only the small framework-dependent executable for each update, while the portable self-contained build still downloads the full package because it carries the runtime inside the executable. Installing the runtime is a one-time step, and Windows may ask for permission to install it.
 
-Copies installed before `0.3.0` use the self-contained build. Running the `0.3.0` setup package over them switches to the framework-dependent build so later updates stay small.
+Copies installed before `0.3.0` use the self-contained build. Running the `0.3.0` or newer setup package over them switches to the framework-dependent build so later updates stay small.
 
-After downloading an update, the app stages the executable under `%LOCALAPPDATA%\GorgonNexus\Updates` and uses a small restart script to replace the running executable and relaunch the app. The installer places the app in `%LOCALAPPDATA%\Programs\GorgonNexus`, so self-updates do not need administrator rights.
+After downloading an update, the app stages the executable under `%LOCALAPPDATA%\GorgonNexus\Updates` and uses a small restart script to replace the running executable and relaunch the app. The restart script waits for the app to exit and retries the replace if Windows briefly locks the file. The installer places the app in `%LOCALAPPDATA%\Programs\GorgonNexus`, so self-updates do not need administrator rights.
 
 Automatic updates are shown in a banner at the top of the window with download progress. When the download finishes, the app flashes in the taskbar, shows a tray notification, and displays a 10-second restart countdown with a `Restart now` button.
+
+### What's new
+
+Release notes are written in `CHANGELOG.md` at the repository root. The section for a version becomes the GitHub release notes for that tag, and the full changelog is bundled into the app.
+
+After an update, Gorgon Nexus shows a What's New window with the changes since the last version you ran. If the app starts minimized to the tray, the window appears the next time you restore the app. Fresh installs do not show the window. You can reopen the notes for the current version at any time with **What's new in this version** in Settings. The What's New window also links to the release page on GitHub.
+
+Settings also shows whether the running copy is the installed framework-dependent build or the portable self-contained build. Portable copies include a note about switching to the installed build for smaller updates.
 
 ### Release page
 
@@ -119,7 +129,7 @@ Each GitHub release provides:
 - `GorgonNexus-{version}-win-x64.zip`: the portable executable in a zip archive.
 - `GorgonNexusSetup-{version}.exe`: per-user installer with Start Menu and optional desktop shortcuts; installs the .NET Desktop Runtime when needed.
 
-Pushing a tag such as `v0.3.0` runs `.github/workflows/release.yml`, which builds, tests, packages, and publishes the release assets automatically.
+Pushing a tag such as `v0.4.0` runs `.github/workflows/release.yml`, which builds, tests, packages, publishes the release assets automatically, and publishes the matching `CHANGELOG.md` section as the release notes. The workflow fails if `CHANGELOG.md` has no section for the version being released.
 
 ## Build
 
@@ -134,34 +144,33 @@ dotnet test GorgonNexus.sln
 Framework-dependent single-file build:
 
 ```powershell
-dotnet publish src\GorgonNexus.App\GorgonNexus.App.csproj -c Release -r win-x64 --self-contained false -p:PublishSingleFile=true -o publish
+dotnet publish src\GorgonNexus.App\GorgonNexus.App.csproj -c Release -r win-x64 --self-contained false -p:PublishSingleFile=true -o publish\framework
 ```
 
 Self-contained build that does not require a separate .NET desktop runtime:
 
 ```powershell
-dotnet publish src\GorgonNexus.App\GorgonNexus.App.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o publish
+dotnet publish src\GorgonNexus.App\GorgonNexus.App.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:DistributionFlavor=Portable -o publish\portable
 ```
 
-The resulting `GorgonNexus.exe` can be uploaded as a GitHub release asset.
+The release workflow renames the framework-dependent executable to `GorgonNexus-framework.exe` so it can sit beside the portable `GorgonNexus.exe` asset.
 
-Installer build, after [Inno Setup 6](https://jrsoftware.org/isinfo.php) is installed:
+Installer build, after [Inno Setup 6](https://jrsoftware.org/isinfo.php) is installed and the framework-dependent build is in `publish\framework` along with the .NET Desktop Runtime installer at `installer\redist\windowsdesktop-runtime-win-x64.exe`:
 
 ```powershell
-dotnet publish src\GorgonNexus.App\GorgonNexus.App.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -o publish\win-x64
 & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" installer\GorgonNexus.iss
 ```
 
 The installer is written to `artifacts\GorgonNexusSetup-{version}.exe`.
 
-To publish a release, push a tag that matches the version in `Directory.Build.props`:
+To publish a release, add the release notes to `CHANGELOG.md`, bump the version in `Directory.Build.props` to match, commit both, then push a matching tag:
 
 ```powershell
-git tag v0.2.1
+git tag v0.4.0
 git push origin master --tags
 ```
 
-GitHub Actions then builds, tests, and attaches the portable executable, the portable zip, and the installer to the release.
+GitHub Actions then builds, tests, and attaches the framework-dependent executable, the portable executable, the portable zip, and the installer to the release, with the matching `CHANGELOG.md` section as the release notes.
 
 ## Project layout
 
@@ -169,7 +178,8 @@ GitHub Actions then builds, tests, and attaches the portable executable, the por
 - `src/GorgonNexus.WorkOrders`: work-order catalogue, tracking, cooldown history, and alerts.
 - `src/GorgonNexus.VendorRoutes`: sell-category parsing, vendor caps, route matching, and reset calculations.
 - `src/GorgonNexus.App`: WPF shell, dark theme, navigation, tray integration, and view models.
-- `tests/GorgonNexus.Tests`: xUnit coverage for parsing, work-order eligibility, cooldowns, vendor matching, and reset timers.
+- `tests/GorgonNexus.Tests`: xUnit coverage for parsing, work-order eligibility, cooldowns, vendor matching, reset timers, and changelog parsing.
+- `CHANGELOG.md`: release notes for every version, used by GitHub releases and the in-app What's New window.
 
 ## Versioning
 
@@ -179,10 +189,12 @@ Versions follow `x.y.z`:
 - `y` changes for a new feature or major overhaul.
 - `z` changes for minor additions, tweaks, and fixes.
 
-The current release is `0.2.1`.
+The current release is `0.4.0`.
 
 ## Notes and limitations
 
+- Release executables are not code-signed yet, so Windows SmartScreen may show a warning on first launch.
+- Unexpected errors are written to `%LOCALAPPDATA%\GorgonNexus\errors.log`.
 - Work-order completion dates are not present in character exports, so cooldowns use the export timestamp that first shows an order as completed plus the CDN reuse period.
 - Vendor max sell prices per item are estimated from each vendor's weekly pool: 2% for vendors that accept specific item types and 25% for general vendors, matching the known low-volume exceptions.
 - Vendor caps and reset timers depend on data present in the exported character report.

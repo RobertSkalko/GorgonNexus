@@ -3,6 +3,7 @@ using System.Windows.Input;
 using System.Windows.Threading;
 using GorgonNexus.App.Services;
 using GorgonNexus.Core.Models;
+using GorgonNexus.Core.Services;
 using GorgonNexus.WorkOrders.Models;
 
 namespace GorgonNexus.App.ViewModels;
@@ -33,6 +34,7 @@ public sealed class MainViewModel : ObservableObject
     private bool _isUpdateProgressIndeterminate;
     private bool _isUpdateActionVisible;
     private string _updateActionText = "Install now";
+    private bool _isUpdateDownloadActive;
 
     public MainViewModel(AppHost host)
     {
@@ -42,6 +44,7 @@ public sealed class MainViewModel : ObservableObject
         VendorRoutes = new VendorRoutesViewModel(host);
         Data = new DataViewModel(host, () => RefreshAllAsync(checkGameData: false));
         Settings = new SettingsViewModel(host, OnSettingsSavedAsync);
+        Settings.ViewWhatsNewRequested += (_, _) => ShowCurrentWhatsNew();
 
         NavItems = new ObservableCollection<NavItemViewModel>
         {
@@ -191,6 +194,8 @@ public sealed class MainViewModel : ObservableObject
     public string OverviewSummary =>
         $"{ReadyWorkOrderCharacters} work-order ready · {FullyResetCharacters} vendor-ready characters";
 
+    public string AppVersionText => $"Gorgon Nexus {_host.CurrentVersion}";
+
     public bool IsNotificationOpen
     {
         get => _isNotificationOpen;
@@ -260,6 +265,7 @@ public sealed class MainViewModel : ObservableObject
 
     public event EventHandler? ExitRequested;
     public event EventHandler<UpdateAttentionEventArgs>? UpdateAttentionRequested;
+    public event EventHandler<WhatsNewRequestedEventArgs>? WhatsNewRequested;
 
     public async Task InitializeAsync()
     {
@@ -272,6 +278,7 @@ public sealed class MainViewModel : ObservableObject
             await _host.InitializeAsync();
             UpdateFromHost();
             await CheckAppUpdateAsync(true);
+            await HandleWhatsNewAsync();
             StatusText = $"Ready · {_host.DataVersionText} · {_host.CharacterCountText}";
             _backgroundTimer.Start();
         }
@@ -349,6 +356,11 @@ public sealed class MainViewModel : ObservableObject
 
     public async Task CheckAppUpdateAsync(bool autoInstall)
     {
+        if (_isUpdateDownloadActive)
+        {
+            return;
+        }
+
         try
         {
             var check = await _host.CheckAppUpdateAsync();
@@ -425,54 +437,62 @@ public sealed class MainViewModel : ObservableObject
 
     private async Task DownloadUpdateAsync(string? version)
     {
-        _updateRestartTimer.Stop();
-        UpdateProgressValue = 0;
-        IsUpdateProgressVisible = true;
-        IsUpdateProgressIndeterminate = true;
-        SetUpdateAction("Installing", false);
-        UpdateBannerDetail = "Connecting to GitHub";
-        StatusText = $"Downloading Gorgon Nexus {version}";
-
-        var progress = new Progress<AppUpdateDownloadProgress>(value =>
+        _isUpdateDownloadActive = true;
+        try
         {
-            if (value.Percent is double percent)
+            _updateRestartTimer.Stop();
+            UpdateProgressValue = 0;
+            IsUpdateProgressVisible = true;
+            IsUpdateProgressIndeterminate = true;
+            SetUpdateAction("Installing", false);
+            UpdateBannerDetail = "Connecting to GitHub";
+            StatusText = $"Downloading Gorgon Nexus {version}";
+
+            var progress = new Progress<AppUpdateDownloadProgress>(value =>
             {
+                if (value.Percent is double percent)
+                {
+                    IsUpdateProgressIndeterminate = false;
+                    UpdateProgressValue = percent;
+                    UpdateBannerDetail =
+                        $"Downloading {FormatBytes(value.BytesReceived)} of {FormatBytes(value.TotalBytes ?? 0)} ({percent:0}%)";
+                }
+                else
+                {
+                    UpdateBannerDetail = $"Downloading {FormatBytes(value.BytesReceived)}";
+                }
+            });
+
+            var download = await _host.DownloadAppUpdateAsync(progress);
+            if (!download.Downloaded || download.StagedExecutable is null)
+            {
+                IsUpdateProgressVisible = false;
                 IsUpdateProgressIndeterminate = false;
-                UpdateProgressValue = percent;
-                UpdateBannerDetail =
-                    $"Downloading {FormatBytes(value.BytesReceived)} of {FormatBytes(value.TotalBytes ?? 0)} ({percent:0}%)";
+                UpdateBannerTitle = $"Gorgon Nexus {version} could not be installed";
+                UpdateBannerDetail = download.Message;
+                SetUpdateAction("Retry", true);
+                StatusText = download.Message;
+                return;
             }
-            else
-            {
-                UpdateBannerDetail = $"Downloading {FormatBytes(value.BytesReceived)}";
-            }
-        });
 
-        var download = await _host.DownloadAppUpdateAsync(progress);
-        if (!download.Downloaded || download.StagedExecutable is null)
-        {
-            IsUpdateProgressVisible = false;
+            _stagedUpdateExecutable = download.StagedExecutable;
             IsUpdateProgressIndeterminate = false;
-            UpdateBannerTitle = $"Gorgon Nexus {version} could not be installed";
-            UpdateBannerDetail = download.Message;
-            SetUpdateAction("Retry", true);
-            StatusText = download.Message;
-            return;
+            UpdateProgressValue = 100;
+            IsUpdateProgressVisible = false;
+            UpdateBannerTitle = $"Gorgon Nexus {version} is ready";
+            SetUpdateAction("Restart now", true);
+            _updateRestartSeconds = 10;
+            UpdateBannerDetail = $"Restarting in {_updateRestartSeconds} seconds to finish installing.";
+            StatusText = $"Installing Gorgon Nexus {version}";
+            _updateRestartTimer.Start();
+            RaiseUpdateAttention(
+                $"Gorgon Nexus {version} is ready",
+                $"Restarting in {_updateRestartSeconds} seconds to finish the update.");
         }
-
-        _stagedUpdateExecutable = download.StagedExecutable;
-        IsUpdateProgressIndeterminate = false;
-        UpdateProgressValue = 100;
-        IsUpdateProgressVisible = false;
-        UpdateBannerTitle = $"Gorgon Nexus {version} is ready";
-        SetUpdateAction("Restart now", true);
-        _updateRestartSeconds = 10;
-        UpdateBannerDetail = $"Restarting in {_updateRestartSeconds} seconds to finish installing.";
-        StatusText = $"Installing Gorgon Nexus {version}";
-        _updateRestartTimer.Start();
-        RaiseUpdateAttention(
-            $"Gorgon Nexus {version} is ready",
-            $"Restarting in {_updateRestartSeconds} seconds to finish the update.");
+        finally
+        {
+            _isUpdateDownloadActive = false;
+        }
     }
 
     private void OnUpdateRestartTick()
@@ -634,6 +654,104 @@ public sealed class MainViewModel : ObservableObject
     {
         Settings.LoadFromSettings();
     }
+
+    public Task MarkWhatsNewSeenAsync(string version) =>
+        _host.SaveLastSeenVersionAsync(version);
+
+    private async Task HandleWhatsNewAsync()
+    {
+        var currentVersion = _host.CurrentVersion;
+        var settings = _host.SettingsService.Settings;
+
+        if (_host.SettingsService.IsFirstRun)
+        {
+            await _host.SaveLastSeenVersionAsync(currentVersion);
+            return;
+        }
+
+        if (string.Equals(settings.LastSeenVersion, currentVersion, StringComparison.OrdinalIgnoreCase))
+        {
+            return;
+        }
+
+        if (_host.AppUpdateCheck is { UpdateAvailable: true } && settings.AutoUpdateApp)
+        {
+            return;
+        }
+
+        var previousVersion = settings.LastSeenVersion;
+        var entries = ChangelogService.GetEntriesSince(
+            ChangelogService.Bundled,
+            previousVersion,
+            currentVersion);
+
+        if (entries.Count == 0)
+        {
+            await _host.SaveLastSeenVersionAsync(currentVersion);
+            return;
+        }
+
+        WhatsNewRequested?.Invoke(
+            this,
+            new WhatsNewRequestedEventArgs(
+                entries,
+                previousVersion,
+                currentVersion,
+                ResolveReleaseUrl(currentVersion),
+                true));
+    }
+
+    private void ShowCurrentWhatsNew()
+    {
+        var currentVersion = _host.CurrentVersion;
+        var entries = ChangelogService.GetCurrentEntries(ChangelogService.Bundled, currentVersion);
+        WhatsNewRequested?.Invoke(
+            this,
+            new WhatsNewRequestedEventArgs(
+                entries,
+                null,
+                currentVersion,
+                ResolveReleaseUrl(currentVersion),
+                false));
+    }
+
+    private string? ResolveReleaseUrl(string currentVersion)
+    {
+        var check = _host.AppUpdateCheck;
+        if (check is not null &&
+            check.Error is null &&
+            check.LatestVersion is not null &&
+            AppVersion.Compare(check.LatestVersion, currentVersion) == 0 &&
+            !string.IsNullOrWhiteSpace(check.ReleaseUrl))
+        {
+            return check.ReleaseUrl;
+        }
+
+        return _host.GetReleaseUrl(currentVersion);
+    }
+}
+
+public sealed class WhatsNewRequestedEventArgs : EventArgs
+{
+    public WhatsNewRequestedEventArgs(
+        IReadOnlyList<ChangelogEntry> entries,
+        string? previousVersion,
+        string currentVersion,
+        string? releaseUrl,
+        bool isUpdate)
+    {
+        Entries = entries;
+        PreviousVersion = previousVersion;
+        CurrentVersion = currentVersion;
+        ReleaseUrl = releaseUrl;
+        IsUpdate = isUpdate;
+    }
+
+    public IReadOnlyList<ChangelogEntry> Entries { get; }
+    public string? PreviousVersion { get; }
+    public string CurrentVersion { get; }
+    public string? ReleaseUrl { get; }
+    public bool IsUpdate { get; }
 }
 
 public sealed class UpdateAttentionEventArgs : EventArgs

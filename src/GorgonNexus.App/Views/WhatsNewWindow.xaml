@@ -1,0 +1,186 @@
+<Window x:Class="GorgonNexus.App.Views.WhatsNewWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="What's new"
+        Width="700"
+        Height="640"
+        MinWidth="560"
+        MinHeight="460"
+        WindowStartupLocation="CenterOwner"
+        WindowStyle="None"
+        ResizeMode="CanResize"
+        ShowInTaskbar="False"
+        Background="{DynamicResource AppBackgroundBrush}"
+        FontFamily="{DynamicResource AppFont}"
+        PreviewKeyDown="Window_PreviewKeyDown">
+    <WindowChrome.WindowChrome>
+        <WindowChrome CaptionHeight="44" ResizeBorderThickness="6" GlassFrameThickness="0" CornerRadius="0" />
+    </WindowChrome.WindowChrome>
+    <Border BorderBrush="{DynamicResource BorderBrush}" BorderThickness="1">
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="44" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+                <RowDefinition Height="64" />
+            </Grid.RowDefinitions>
+
+            <Border Grid.Row="0"
+                    Background="{DynamicResource SurfaceBrush}"
+                    BorderBrush="{DynamicResource BorderBrush}"
+                    BorderThickness="0,0,0,1"
+                    MouseLeftButtonDown="TitleBar_MouseLeftButtonDown">
+                <Grid Margin="18,0,10,0">
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <Border Width="24"
+                                Height="24"
+                                CornerRadius="12"
+                                Background="{DynamicResource AccentDimBrush}"
+                                BorderBrush="{DynamicResource AccentBrush}"
+                                BorderThickness="1">
+                            <TextBlock Text="G"
+                                       FontSize="13"
+                                       FontWeight="Bold"
+                                       Foreground="{DynamicResource AccentBrush}"
+                                       HorizontalAlignment="Center"
+                                       VerticalAlignment="Center" />
+                        </Border>
+                        <TextBlock Text="What's new"
+                                   Margin="10,0,0,0"
+                                   VerticalAlignment="Center"
+                                   FontSize="14"
+                                   FontWeight="SemiBold"
+                                   Foreground="{DynamicResource TextPrimaryBrush}" />
+                    </StackPanel>
+                    <Button Content="&#xE711;"
+                            HorizontalAlignment="Right"
+                            Style="{StaticResource TitleBarButtonStyle}"
+                            ToolTip="Close"
+                            AutomationProperties.Name="Close"
+                            WindowChrome.IsHitTestVisibleInChrome="True"
+                            Click="Close_Click" />
+                </Grid>
+            </Border>
+
+            <Border Grid.Row="1"
+                    Margin="22,20,22,0"
+                    Padding="16,14"
+                    CornerRadius="10"
+                    Background="{DynamicResource SurfaceBrush}"
+                    BorderBrush="{DynamicResource BorderBrush}"
+                    BorderThickness="1">
+                <StackPanel>
+                    <TextBlock Text="{Binding Title}"
+                               FontSize="19"
+                               FontWeight="SemiBold"
+                               Foreground="{DynamicResource TextPrimaryBrush}"
+                               TextWrapping="Wrap" />
+                    <TextBlock Text="{Binding Subtitle}"
+                               Margin="0,6,0,0"
+                               FontSize="12"
+                               Foreground="{DynamicResource TextSecondaryBrush}"
+                               TextWrapping="Wrap" />
+                </StackPanel>
+            </Border>
+
+            <ScrollViewer Grid.Row="2"
+                          Margin="22,14,22,0"
+                          VerticalScrollBarVisibility="Auto"
+                          HorizontalScrollBarVisibility="Disabled">
+                <StackPanel>
+                    <ItemsControl ItemsSource="{Binding Entries}"
+                                  Visibility="{Binding HasEntries, Converter={StaticResource BooleanToVisibilityConverter}}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate>
+                                <Border Style="{StaticResource PanelBorderStyle}"
+                                        Padding="18"
+                                        Margin="0,0,0,12">
+                                    <StackPanel>
+                                        <StackPanel Orientation="Horizontal">
+                                            <Border Style="{StaticResource PillBorderStyle}"
+                                                    Background="{DynamicResource AccentDimBrush}"
+                                                    BorderBrush="{DynamicResource AccentBrush}">
+                                                <TextBlock Text="{Binding VersionLabel}"
+                                                           FontSize="11"
+                                                           FontWeight="SemiBold"
+                                                           Foreground="{DynamicResource AccentBrightBrush}" />
+                                            </Border>
+                                            <TextBlock Text="{Binding DateLabel}"
+                                                       Margin="10,0,0,0"
+                                                       VerticalAlignment="Center"
+                                                       Style="{StaticResource CaptionTextStyle}"
+                                                       Visibility="{Binding DateLabel, Converter={StaticResource StringToVisibilityConverter}}" />
+                                        </StackPanel>
+                                        <ItemsControl ItemsSource="{Binding Sections}">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate>
+                                                    <StackPanel Margin="0,14,0,0">
+                                                        <TextBlock Text="{Binding Title}"
+                                                                   FontSize="11"
+                                                                   FontWeight="SemiBold"
+                                                                   Foreground="{DynamicResource AccentBrush}" />
+                                                        <ItemsControl ItemsSource="{Binding Items}"
+                                                                      Margin="0,7,0,0">
+                                                            <ItemsControl.ItemTemplate>
+                                                                <DataTemplate>
+                                                                    <Grid Margin="0,0,0,6">
+                                                                        <Grid.ColumnDefinitions>
+                                                                            <ColumnDefinition Width="14" />
+                                                                            <ColumnDefinition Width="*" />
+                                                                        </Grid.ColumnDefinitions>
+                                                                        <Ellipse Width="5"
+                                                                                 Height="5"
+                                                                                 Fill="{DynamicResource AccentBrush}"
+                                                                                 HorizontalAlignment="Left"
+                                                                                 VerticalAlignment="Top"
+                                                                                 Margin="0,6,0,0" />
+                                                                        <TextBlock Grid.Column="1"
+                                                                                   Text="{Binding}"
+                                                                                   FontSize="12"
+                                                                                   Foreground="{DynamicResource TextSecondaryBrush}"
+                                                                                   TextWrapping="Wrap" />
+                                                                    </Grid>
+                                                                </DataTemplate>
+                                                            </ItemsControl.ItemTemplate>
+                                                        </ItemsControl>
+                                                    </StackPanel>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </StackPanel>
+                                </Border>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <Border Style="{StaticResource PanelBorderStyle}"
+                            Padding="18"
+                            Visibility="{Binding HasEntries, Converter={StaticResource InverseBooleanToVisibilityConverter}}">
+                        <TextBlock Text="Release notes for this version are not available yet. Open the release page on GitHub for details."
+                                   FontSize="12"
+                                   Foreground="{DynamicResource TextSecondaryBrush}"
+                                   TextWrapping="Wrap" />
+                    </Border>
+                </StackPanel>
+            </ScrollViewer>
+
+            <Border Grid.Row="3"
+                    Background="{DynamicResource SurfaceBrush}"
+                    BorderBrush="{DynamicResource BorderBrush}"
+                    BorderThickness="0,1,0,0">
+                <Grid Margin="22,0">
+                    <Button Content="Release notes on GitHub"
+                            Style="{StaticResource SubtleButtonStyle}"
+                            HorizontalAlignment="Left"
+                            Command="{Binding OpenReleaseCommand}"
+                            Visibility="{Binding ReleaseUrl, Converter={StaticResource StringToVisibilityConverter}}" />
+                    <Button Content="Continue"
+                            Style="{StaticResource PrimaryButtonStyle}"
+                            HorizontalAlignment="Right"
+                            MinWidth="120"
+                            IsDefault="True"
+                            Click="Continue_Click" />
+                </Grid>
+            </Border>
+        </Grid>
+    </Border>
+</Window>

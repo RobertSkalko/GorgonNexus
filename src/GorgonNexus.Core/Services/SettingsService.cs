@@ -9,15 +9,17 @@ public sealed class SettingsService
     public SettingsService()
     {
         AppPaths.EnsureCreated();
+        IsFirstRun = !File.Exists(AppPaths.SettingsFile);
         Settings = JsonFile.Read<AppSettings>(AppPaths.SettingsFile) ?? new AppSettings();
         Normalize(Settings);
     }
 
     public AppSettings Settings { get; private set; }
+    public bool IsFirstRun { get; }
 
     public event EventHandler? Changed;
 
-    public async Task SaveAsync(CancellationToken cancellationToken = default)
+    public async Task SaveAsync(CancellationToken cancellationToken = default, bool notify = true)
     {
         await _gate.WaitAsync(cancellationToken);
         try
@@ -30,7 +32,10 @@ public sealed class SettingsService
             _gate.Release();
         }
 
-        Changed?.Invoke(this, EventArgs.Empty);
+        if (notify)
+        {
+            Changed?.Invoke(this, EventArgs.Empty);
+        }
     }
 
     public void SaveNow(bool notify = true)
@@ -102,6 +107,7 @@ public sealed class SettingsService
         settings.VendorCategorySelections ??= new Dictionary<string, bool>();
         settings.VendorCategoryMinimums ??= new Dictionary<string, int>();
         settings.VendorCustomItemName = settings.VendorCustomItemName?.Trim() ?? string.Empty;
+        settings.LastSeenVersion = settings.LastSeenVersion?.Trim() ?? string.Empty;
 
         foreach (var key in settings.VendorCategoryMinimums.Keys.ToList())
         {

@@ -17,6 +17,14 @@ public sealed class AppUpdateService
     private const string PreferredAssetName = "GorgonNexus-framework.exe";
 #endif
 
+#if PORTABLE_BUILD
+    public bool IsPortableBuild => true;
+    public string BuildFlavorText => "Portable (self-contained)";
+#else
+    public bool IsPortableBuild => false;
+    public string BuildFlavorText => "Installed (framework-dependent)";
+#endif
+
     public string CurrentVersion =>
         typeof(AppUpdateService).Assembly.GetName().Version?.ToString(3) ?? "0.0.0";
 
@@ -53,9 +61,9 @@ public sealed class AppUpdateService
                 };
             }
 
-            var latest = release.TagName.TrimStart('v', 'V');
+            var latest = AppVersion.Normalize(release.TagName);
             var asset = SelectAsset(release.Assets);
-            var updateAvailable = CompareVersions(latest, CurrentVersion) > 0;
+            var updateAvailable = AppVersion.Compare(latest, CurrentVersion) > 0;
 
             return new AppUpdateCheck
             {
@@ -226,7 +234,15 @@ public sealed class AppUpdateService
             "  timeout /t 1 /nobreak >nul",
             "  goto wait",
             ")",
+            "set RETRIES=0",
+            ":copy",
             $"copy /Y \"{stagedExecutable}\" \"{currentExecutable}\" >nul",
+            "if not errorlevel 1 goto launch",
+            "set /a RETRIES+=1 >nul",
+            "if %RETRIES% GEQ 15 goto launch",
+            "timeout /t 1 /nobreak >nul",
+            "goto copy",
+            ":launch",
             $"start \"\" \"{currentExecutable}\"",
             "del \"%~f0\" >nul");
 
@@ -269,30 +285,6 @@ public sealed class AppUpdateService
     private static bool IsInstallerAsset(string name) =>
         name.Contains("setup", StringComparison.OrdinalIgnoreCase) ||
         name.Contains("installer", StringComparison.OrdinalIgnoreCase);
-
-    private static int CompareVersions(string left, string right)
-    {
-        static int[] Parse(string value) =>
-            value.Split('.', StringSplitOptions.RemoveEmptyEntries)
-                .Select(part => int.TryParse(part, out var number) ? number : 0)
-                .ToArray();
-
-        var a = Parse(left);
-        var b = Parse(right);
-        var length = Math.Max(a.Length, b.Length);
-
-        for (var index = 0; index < length; index++)
-        {
-            var av = index < a.Length ? a[index] : 0;
-            var bv = index < b.Length ? b[index] : 0;
-            if (av != bv)
-            {
-                return av.CompareTo(bv);
-            }
-        }
-
-        return 0;
-    }
 
     private static HttpClient CreateClient()
     {

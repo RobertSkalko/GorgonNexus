@@ -18,6 +18,7 @@ public sealed class AppSettings
     public Dictionary<string, int> VendorCategoryMinimums { get; set; } = new();
     public string VendorCustomItemName { get; set; } = string.Empty;
     public List<string> TrackedWorkOrders { get; set; } = new();
+    public string LastSeenVersion { get; set; } = string.Empty;
     public DateTimeOffset? LastGameDataCheckUtc { get; set; }
     public DateTimeOffset? LastAppUpdateCheckUtc { get; set; }
 }

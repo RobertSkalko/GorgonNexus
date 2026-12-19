@@ -421,6 +421,13 @@
                                    TextTrimming="CharacterEllipsis" />
                     </StackPanel>
                     <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                        <TextBlock Text="{Binding AppVersionText}"
+                                   FontSize="11"
+                                   Foreground="{DynamicResource TextSecondaryBrush}" />
+                        <TextBlock Text="·"
+                                   FontSize="11"
+                                   Foreground="{DynamicResource TextMutedBrush}"
+                                   Margin="8,0" />
                         <TextBlock Text="{Binding DataVersionText}"
                                    FontSize="11"
                                    Foreground="{DynamicResource TextMutedBrush}" />

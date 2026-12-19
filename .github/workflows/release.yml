@@ -41,6 +41,21 @@ jobs:
           }
           "version=$version" >> $env:GITHUB_OUTPUT
 
+      - name: Extract release notes
+        id: notes
+        shell: pwsh
+        run: |
+          $version = "${{ steps.version.outputs.version }}"
+          $content = Get-Content -Raw -Encoding UTF8 CHANGELOG.md
+          $pattern = "(?ms)^##\s+\[?v?" + [regex]::Escape($version) + "\]?(?:\s*[-–—]\s*[^\r\n]*)?\r?\n(?<body>.*?)(?=^##\s+|\z)"
+          $match = [regex]::Match($content, $pattern)
+          if (-not $match.Success -or [string]::IsNullOrWhiteSpace($match.Groups['body'].Value)) {
+            throw "CHANGELOG.md is missing a section for version $version."
+          }
+          $notesPath = Join-Path $env:RUNNER_TEMP "gorgon-nexus-release-notes.md"
+          Set-Content -Path $notesPath -Value $match.Groups['body'].Value.Trim() -Encoding UTF8
+          "path=$notesPath" >> $env:GITHUB_OUTPUT
+
       - name: Restore
         run: dotnet restore GorgonNexus.sln
 
@@ -83,6 +98,7 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           $tag = "v${{ steps.version.outputs.version }}"
+          $notesPath = "${{ steps.notes.outputs.path }}"
           $assets = @(
             "artifacts/GorgonNexus-framework.exe#Framework-dependent executable",
             "publish/portable/GorgonNexus.exe#Portable executable",
@@ -92,7 +108,8 @@ jobs:
           gh release view $tag --json tagName *> $null
           if ($LASTEXITCODE -eq 0) {
             gh release upload $tag @assets --clobber
+            gh release edit $tag --title "Gorgon Nexus ${{ steps.version.outputs.version }}" --notes-file $notesPath
           }
           else {
-            gh release create $tag @assets --title "Gorgon Nexus ${{ steps.version.outputs.version }}" --generate-notes
+            gh release create $tag @assets --title "Gorgon Nexus ${{ steps.version.outputs.version }}" --notes-file $notesPath
           }

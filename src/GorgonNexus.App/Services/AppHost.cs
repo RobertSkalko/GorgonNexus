@@ -40,6 +40,9 @@ public sealed class AppHost : IDisposable
     public string? LastError { get; private set; }
 
     public string ReportsFolder => SettingsService.ReportsFolder;
+    public string CurrentVersion => AppUpdateService.CurrentVersion;
+    public bool IsPortableBuild => AppUpdateService.IsPortableBuild;
+    public string BuildFlavorText => AppUpdateService.BuildFlavorText;
     public string DataVersionText => GameData is null ? "No game data" : $"v{GameData.Version}";
     public string CharacterCountText => $"{LastScan.Characters.Count} character{(LastScan.Characters.Count == 1 ? string.Empty : "s")}";
 
@@ -213,6 +216,32 @@ public sealed class AppHost : IDisposable
 
     public void ApplyAppUpdate(string stagedExecutable) =>
         AppUpdateService.ApplyAndRestart(stagedExecutable);
+
+    public string GetReleaseUrl(string version)
+    {
+        var settings = SettingsService.Settings;
+        var owner = string.IsNullOrWhiteSpace(settings.UpdateOwner)
+            ? AppSettings.DefaultUpdateOwner
+            : settings.UpdateOwner;
+        var repository = string.IsNullOrWhiteSpace(settings.UpdateRepository)
+            ? AppSettings.DefaultUpdateRepository
+            : settings.UpdateRepository;
+        return $"https://github.com/{Uri.EscapeDataString(owner)}/{Uri.EscapeDataString(repository)}/releases/tag/v{Uri.EscapeDataString(AppVersion.Normalize(version))}";
+    }
+
+    public async Task SaveLastSeenVersionAsync(
+        string version,
+        CancellationToken cancellationToken = default)
+    {
+        var current = SettingsService.Settings.LastSeenVersion;
+        if (!string.IsNullOrWhiteSpace(current) && AppVersion.Compare(version, current) <= 0)
+        {
+            return;
+        }
+
+        SettingsService.Settings.LastSeenVersion = AppVersion.Normalize(version);
+        await SettingsService.SaveAsync(cancellationToken, notify: false);
+    }
 
     public async Task ApplySettingsAsync(CancellationToken cancellationToken = default)
     {

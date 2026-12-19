@@ -21,6 +21,7 @@ public partial class MainWindow : Window
     private readonly TrayService _tray;
     private bool _allowClose;
     private WindowState _restoreState = WindowState.Normal;
+    private WhatsNewRequestedEventArgs? _pendingWhatsNew;
 
     public MainWindow(MainViewModel viewModel, AppHost host)
     {
@@ -37,6 +38,7 @@ public partial class MainWindow : Window
 
         _viewModel.ExitRequested += (_, _) => ExitApplication();
         _viewModel.UpdateAttentionRequested += OnUpdateAttentionRequested;
+        _viewModel.WhatsNewRequested += OnWhatsNewRequested;
         _viewModel.WorkOrders.PickerRequested += OnWorkOrderPickerRequested;
         Closing += OnClosing;
         Loaded += OnLoaded;
@@ -207,6 +209,33 @@ public partial class MainWindow : Window
         FlashWindow();
     }
 
+    private void OnWhatsNewRequested(object? sender, WhatsNewRequestedEventArgs e)
+    {
+        if (!IsVisible || WindowState == WindowState.Minimized)
+        {
+            _pendingWhatsNew = e;
+            return;
+        }
+
+        ShowWhatsNew(e);
+    }
+
+    private void ShowWhatsNew(WhatsNewRequestedEventArgs e)
+    {
+        var viewModel = new WhatsNewViewModel(
+            e.Entries,
+            e.PreviousVersion,
+            e.CurrentVersion,
+            e.ReleaseUrl,
+            e.IsUpdate);
+        var window = new WhatsNewWindow(viewModel)
+        {
+            Owner = this
+        };
+        window.ShowDialog();
+        _ = _viewModel.MarkWhatsNewSeenAsync(e.CurrentVersion);
+    }
+
     private void FlashWindow()
     {
         var handle = new WindowInteropHelper(this).Handle;
@@ -239,6 +268,13 @@ public partial class MainWindow : Window
         Topmost = true;
         Topmost = false;
         Focus();
+
+        if (_pendingWhatsNew is not null)
+        {
+            var pending = _pendingWhatsNew;
+            _pendingWhatsNew = null;
+            ShowWhatsNew(pending);
+        }
     }
 
     private void ExitApplication()
