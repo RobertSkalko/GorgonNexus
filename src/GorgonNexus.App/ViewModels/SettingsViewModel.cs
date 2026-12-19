@@ -20,6 +20,7 @@ public sealed class SettingsViewModel : ObservableObject
     private string _updateOwner = string.Empty;
     private string _updateRepository = string.Empty;
     private string _statusMessage = string.Empty;
+    private bool _hasErrorLog;
 
     public SettingsViewModel(AppHost host, Func<Task> saved)
     {
@@ -28,6 +29,7 @@ public sealed class SettingsViewModel : ObservableObject
         BrowseGameFolderCommand = new RelayCommand(BrowseGameFolder);
         SaveCommand = new AsyncRelayCommand(SaveAsync);
         OpenAppDataCommand = new RelayCommand(() => OpenFolder(AppPaths.Root));
+        OpenErrorLogCommand = new RelayCommand(OpenErrorLog, () => File.Exists(AppPaths.ErrorLogFile));
         ViewWhatsNewCommand = new RelayCommand(() => ViewWhatsNewRequested?.Invoke(this, EventArgs.Empty));
         LoadFromSettings();
     }
@@ -92,6 +94,12 @@ public sealed class SettingsViewModel : ObservableObject
         set => SetProperty(ref _statusMessage, value);
     }
 
+    public bool HasErrorLog
+    {
+        get => _hasErrorLog;
+        private set => SetProperty(ref _hasErrorLog, value);
+    }
+
     public string AppDataFolder => AppPaths.Root;
     public string DefaultGameFolder => AppPaths.DefaultGameFolder;
     public string AppVersionText => $"Gorgon Nexus {_host.CurrentVersion}";
@@ -101,6 +109,7 @@ public sealed class SettingsViewModel : ObservableObject
     public ICommand BrowseGameFolderCommand { get; }
     public ICommand SaveCommand { get; }
     public ICommand OpenAppDataCommand { get; }
+    public ICommand OpenErrorLogCommand { get; }
     public ICommand ViewWhatsNewCommand { get; }
 
     public event EventHandler? ViewWhatsNewRequested;
@@ -119,6 +128,7 @@ public sealed class SettingsViewModel : ObservableObject
         VendorMoneyThreshold = settings.VendorMoneyThreshold;
         UpdateOwner = settings.UpdateOwner;
         UpdateRepository = settings.UpdateRepository;
+        HasErrorLog = File.Exists(AppPaths.ErrorLogFile);
     }
 
     private async Task SaveAsync()
@@ -139,6 +149,27 @@ public sealed class SettingsViewModel : ObservableObject
         await _host.SettingsService.SaveAsync();
         await _saved();
         StatusMessage = "Settings saved";
+    }
+
+    private void OpenErrorLog()
+    {
+        var path = AppPaths.ErrorLogFile;
+        if (!File.Exists(path))
+        {
+            return;
+        }
+
+        try
+        {
+            Process.Start(new ProcessStartInfo
+            {
+                FileName = path,
+                UseShellExecute = true
+            });
+        }
+        catch
+        {
+        }
     }
 
     private void BrowseGameFolder()

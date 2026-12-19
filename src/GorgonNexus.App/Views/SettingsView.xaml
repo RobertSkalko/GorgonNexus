@@ -74,6 +74,12 @@
                                 HorizontalAlignment="Left"
                                 Margin="0,8,0,0"
                                 Command="{Binding OpenAppDataCommand}" />
+                        <Button Content="Open error log"
+                                Style="{StaticResource SubtleButtonStyle}"
+                                HorizontalAlignment="Left"
+                                Margin="0,6,0,0"
+                                Command="{Binding OpenErrorLogCommand}"
+                                Visibility="{Binding HasErrorLog, Converter={StaticResource BooleanToVisibilityConverter}}" />
                     </StackPanel>
                 </Border>
 

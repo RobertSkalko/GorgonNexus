@@ -16,6 +16,7 @@ DisableProgramGroupPage=yes
 PrivilegesRequired=lowest
 OutputDir=..\artifacts
 OutputBaseFilename=GorgonNexusSetup-{#MyAppVersion}
+SetupIconFile=..\src\GorgonNexus.App\Assets\GorgonNexus.ico
 Compression=lzma2/max
 SolidCompression=yes
 WizardStyle=modern

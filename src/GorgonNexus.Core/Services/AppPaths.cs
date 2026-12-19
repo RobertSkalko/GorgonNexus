@@ -12,6 +12,8 @@ public static class AppPaths
     public static string WorkOrderStateFile { get; } = Path.Combine(Root, "work-order-state.json");
     public static string UpdatesRoot { get; } = Path.Combine(Root, "Updates");
     public static string CacheRoot { get; } = Path.Combine(Root, "Cache");
+    public static string ErrorLogFile { get; } = Path.Combine(Root, "errors.log");
+    public static string ErrorLogArchiveFile { get; } = Path.Combine(Root, "errors.old.log");
 
     public static string DefaultGameFolder { get; } = Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),

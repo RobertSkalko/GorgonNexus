@@ -7,6 +7,7 @@
     <RootNamespace>GorgonNexus.App</RootNamespace>
     <AssemblyName>GorgonNexus</AssemblyName>
     <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>Assets\GorgonNexus.ico</ApplicationIcon>
     <PublishSingleFile>true</PublishSingleFile>
     <EnableCompressionInSingleFile Condition="'$(SelfContained)' == 'true'">true</EnableCompressionInSingleFile>
     <SelfContained>false</SelfContained>
@@ -14,6 +15,7 @@
     <EnableWindowsTargeting>true</EnableWindowsTargeting>
   </PropertyGroup>
   <ItemGroup>
+    <Resource Include="Assets\GorgonNexus.ico" />
     <ProjectReference Include="..\GorgonNexus.Core\GorgonNexus.Core.csproj" />
     <ProjectReference Include="..\GorgonNexus.WorkOrders\GorgonNexus.WorkOrders.csproj" />
     <ProjectReference Include="..\GorgonNexus.VendorRoutes\GorgonNexus.VendorRoutes.csproj" />

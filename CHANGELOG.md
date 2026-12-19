@@ -2,6 +2,26 @@
 
 All notable changes to Gorgon Nexus are listed here. Each release section is published as the GitHub release notes and bundled into the app for the What's New screen. Entries start with 0.1.7, the first release built by the automated release workflow.
 
+## [0.4.2] - 2026-12-19
+
+### Added
+- MIT license in LICENSE.
+- Gorgon eye application icon used by the executable, window headers, taskbar, tray, Start Menu shortcut, and installer.
+- Download and install section in README.md with the recommended installer, portable options, and links to the latest release.
+- App screenshots in the README.md Screenshots section.
+- Bug reporting link in README.md pointing to GitHub Issues.
+- App updates are checked again every six hours while the app stays open, showing the install banner when a new release is available.
+- Open error log button in Settings when errors.log exists.
+
+### Changed
+- Staged update files and leftover download folders under the local app data Updates folder are cleaned up at startup.
+- errors.log rotates to errors.old.log when it grows past 1 MB.
+- Executable metadata now populates product name, company, description, and copyright.
+- README.md documents updates, feedback, and the license.
+
+### Fixed
+- Old staged update executables no longer accumulate in the local app data Updates folder.
+
 ## [0.4.1] - 2026-12-19
 
 ### Added

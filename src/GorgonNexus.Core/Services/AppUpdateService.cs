@@ -242,6 +242,50 @@ public sealed class AppUpdateService
         }
     }
 
+    public static void CleanupStagedUpdates(string? updatesRoot = null)
+    {
+        var root = string.IsNullOrWhiteSpace(updatesRoot) ? AppPaths.UpdatesRoot : updatesRoot;
+        try
+        {
+            if (!Directory.Exists(root))
+            {
+                return;
+            }
+
+            foreach (var directory in Directory.EnumerateDirectories(root, "stage-*"))
+            {
+                try
+                {
+                    Directory.Delete(directory, true);
+                }
+                catch
+                {
+                }
+            }
+
+            foreach (var file in Directory.EnumerateFiles(root))
+            {
+                var name = Path.GetFileName(file);
+                if (!name.StartsWith("GorgonNexus-", StringComparison.OrdinalIgnoreCase) ||
+                    !name.EndsWith(".exe", StringComparison.OrdinalIgnoreCase))
+                {
+                    continue;
+                }
+
+                try
+                {
+                    File.Delete(file);
+                }
+                catch
+                {
+                }
+            }
+        }
+        catch
+        {
+        }
+    }
+
     public void ApplyAndRestart(string stagedExecutable)
     {
         var currentExecutable = Environment.ProcessPath;

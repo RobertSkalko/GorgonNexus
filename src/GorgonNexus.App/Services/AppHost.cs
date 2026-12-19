@@ -52,6 +52,7 @@ public sealed class AppHost : IDisposable
 
     public async Task InitializeAsync(CancellationToken cancellationToken = default)
     {
+        AppUpdateService.CleanupStagedUpdates();
         ConfigureReportsWatcher();
         await RefreshExportsAsync(cancellationToken);
 

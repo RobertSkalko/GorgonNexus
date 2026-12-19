@@ -73,7 +73,9 @@ public partial class App : System.Windows.Application
         base.OnExit(e);
     }
 
-    private static string ErrorLogPath => Path.Combine(AppPaths.Root, "errors.log");
+    private const long MaxErrorLogBytes = 1024 * 1024;
+
+    private static string ErrorLogPath => AppPaths.ErrorLogFile;
 
     private static void NotifyExistingInstance()
     {
@@ -105,6 +107,16 @@ public partial class App : System.Windows.Application
         try
         {
             Directory.CreateDirectory(AppPaths.Root);
+            if (File.Exists(ErrorLogPath) && new FileInfo(ErrorLogPath).Length >= MaxErrorLogBytes)
+            {
+                if (File.Exists(AppPaths.ErrorLogArchiveFile))
+                {
+                    File.Delete(AppPaths.ErrorLogArchiveFile);
+                }
+
+                File.Move(ErrorLogPath, AppPaths.ErrorLogArchiveFile);
+            }
+
             File.AppendAllText(
                 ErrorLogPath,
                 $"{DateTimeOffset.Now:O} {exception}{Environment.NewLine}{Environment.NewLine}");

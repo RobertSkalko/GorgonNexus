@@ -35,6 +35,9 @@ public sealed class MainViewModel : ObservableObject
     private bool _isUpdateActionVisible;
     private string _updateActionText = "Install now";
     private bool _isUpdateDownloadActive;
+    private DateTimeOffset _lastAppUpdateCheckUtc = DateTimeOffset.UtcNow;
+
+    private static readonly TimeSpan PeriodicAppUpdateCheckInterval = TimeSpan.FromHours(6);
 
     public MainViewModel(AppHost host)
     {
@@ -69,7 +72,7 @@ public sealed class MainViewModel : ObservableObject
         {
             Interval = TimeSpan.FromMinutes(5)
         };
-        _backgroundTimer.Tick += async (_, _) => await RefreshAllAsync(checkGameData: true);
+        _backgroundTimer.Tick += async (_, _) => await RunBackgroundRefreshAsync();
 
         _updateRestartTimer = new DispatcherTimer
         {
@@ -361,6 +364,7 @@ public sealed class MainViewModel : ObservableObject
             return;
         }
 
+        _lastAppUpdateCheckUtc = DateTimeOffset.UtcNow;
         try
         {
             var check = await _host.CheckAppUpdateAsync();
@@ -433,6 +437,22 @@ public sealed class MainViewModel : ObservableObject
             $"Gorgon Nexus {check.LatestVersion}",
             "Downloading the update now. Gorgon Nexus will restart when it is ready.");
         await DownloadUpdateAsync(check.LatestVersion);
+    }
+
+    private async Task RunBackgroundRefreshAsync()
+    {
+        await RefreshAllAsync(checkGameData: true);
+        if (IsBusy || _isUpdateDownloadActive || IsUpdateBannerVisible)
+        {
+            return;
+        }
+
+        if (DateTimeOffset.UtcNow - _lastAppUpdateCheckUtc < PeriodicAppUpdateCheckInterval)
+        {
+            return;
+        }
+
+        await CheckAppUpdateAsync(autoInstall: false);
     }
 
     private async Task DownloadUpdateAsync(string? version)

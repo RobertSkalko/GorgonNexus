@@ -1,4 +1,4 @@
-using System.Runtime.InteropServices;
+using System.IO;
 using Drawing = System.Drawing;
 using Forms = System.Windows.Forms;
 
@@ -8,11 +8,11 @@ public sealed class TrayService : IDisposable
 {
     private readonly Forms.NotifyIcon _notifyIcon;
     private readonly Drawing.Icon _icon;
-    private readonly IntPtr _iconHandle;
+    private readonly MemoryStream _iconStream;
 
     public TrayService()
     {
-        (_icon, _iconHandle) = CreateIcon();
+        (_icon, _iconStream) = LoadIcon();
         var menu = new Forms.ContextMenuStrip();
         menu.Items.Add("Open Gorgon Nexus", null, (_, _) => OpenRequested?.Invoke(this, EventArgs.Empty));
         menu.Items.Add("Refresh exports", null, (_, _) => RefreshRequested?.Invoke(this, EventArgs.Empty));
@@ -59,31 +59,25 @@ public sealed class TrayService : IDisposable
         _notifyIcon.Visible = false;
         _notifyIcon.Dispose();
         _icon.Dispose();
-        DestroyIcon(_iconHandle);
+        _iconStream.Dispose();
     }
 
-    private static (Drawing.Icon Icon, IntPtr Handle) CreateIcon()
+    private static (Drawing.Icon Icon, MemoryStream Stream) LoadIcon()
     {
-        var bitmap = new Drawing.Bitmap(64, 64);
-        using (var graphics = Drawing.Graphics.FromImage(bitmap))
+        var resource = System.Windows.Application.GetResourceStream(new Uri("pack://application:,,,/GorgonNexus;component/Assets/GorgonNexus.ico"));
+        if (resource is null)
         {
-            graphics.SmoothingMode = Drawing.Drawing2D.SmoothingMode.AntiAlias;
-            graphics.Clear(Drawing.Color.Transparent);
-            using var background = new Drawing.SolidBrush(Drawing.Color.FromArgb(22, 30, 39));
-            using var ring = new Drawing.Pen(Drawing.Color.FromArgb(224, 180, 92), 4f);
-            using var text = new Drawing.Font("Segoe UI", 34f, Drawing.FontStyle.Bold, Drawing.GraphicsUnit.Pixel);
-            using var textBrush = new Drawing.SolidBrush(Drawing.Color.FromArgb(224, 180, 92));
-            graphics.FillEllipse(background, 4, 4, 56, 56);
-            graphics.DrawEllipse(ring, 5, 5, 54, 54);
-            graphics.DrawString("G", text, textBrush, 17, 9);
+            throw new InvalidOperationException("Application icon resource is missing.");
         }
 
-        var handle = bitmap.GetHicon();
-        var icon = Drawing.Icon.FromHandle(handle);
-        bitmap.Dispose();
-        return (icon, handle);
-    }
+        var stream = new MemoryStream();
+        using (var source = resource.Stream)
+        {
+            source.CopyTo(stream);
+        }
 
-    [DllImport("user32.dll", SetLastError = true)]
-    private static extern bool DestroyIcon(IntPtr handle);
+        stream.Position = 0;
+        var icon = new Drawing.Icon(stream, 32, 32);
+        return (icon, stream);
+    }
 }
