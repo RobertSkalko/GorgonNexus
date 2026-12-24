@@ -59,7 +59,7 @@ Prefer no installation? Download the portable `GorgonNexus.exe` or `GorgonNexus-
 
 ### Vendor Routes
 
-- Select the item categories you want to sell: Books, Equipment, Jewelry, Potions, Skins, and Skulls.
+- Select the item categories you want to sell: Books, Equipment, Jewelry, Potions, Skins, and Skulls. Click anywhere on a category card to toggle it.
 - Match each category to the item keywords that category actually carries in the current game data, instead of a fixed list of vendor types. A vendor appears when it accepts any type shared by the category's items.
 - Treat Equipment as weapons, armor, shields, and clothing without jewelry. Vendors that buy the game's `Equipment` type also buy jewelry, so they appear under both Equipment and Jewelry.
 - Ignore parchment and gem buy types, since those are not selling categories in this app.
@@ -70,6 +70,7 @@ Prefer no installation? Download the portable `GorgonNexus.exe` or `GorgonNexus-
 - Show vendors per character, with clickable character filters for each exported report.
 - List every accepted item type for each vendor, including narrow restrictions such as `Metal Armor` or `Parchment`. Armor-only vendors are shown as `Armor (Metal only)`, `Armor (Cloth only)`, or `Armor (Leather only)`, and the Equipment category chip repeats the restriction.
 - Set an optional minimum max-sell price per category, so vendors that pay too little for a single item are ignored. These values persist across restarts.
+- Update vendor routes automatically when categories, item selection, category price limits, or the minimum vendor money change, and persist those settings across restarts.
 - Derive each vendor's max sell price per item from its weekly council pool and accepted item types, then apply the character's `NPC_MOD_MAXSALESVALUE` bonus.
 - Set a minimum vendor money threshold, defaulting to 3,000 councils.
 - List matching zones, NPCs, accepted item types, and available vendor money.
@@ -96,7 +97,7 @@ Prefer no installation? Download the portable `GorgonNexus.exe` or `GorgonNexus-
 4. Export your characters from Project Gorgon so JSON reports appear in the `Reports` folder.
 5. Click **Refresh exports** in the app. Character rows appear on the Overview and Work Orders pages.
 6. Open **Work Orders** and add the optional work orders you want to track. Hellfreeze work orders are included automatically.
-7. Open **Vendor Routes**, choose categories, set thresholds if needed, and click **Find vendors**.
+7. Open **Vendor Routes** and choose categories or adjust thresholds; the vendor list updates automatically.
 
 ## Tray behavior
 
@@ -124,7 +125,7 @@ Old data versions are removed after a successful update. Downloads run in a temp
 
 Gorgon Nexus checks `RobertSkalko/GorgonNexus` on GitHub Releases by default. The owner and repository can be changed in Settings; leaving either field blank falls back to the official repository.
 
-The latest release is read from the GitHub Releases API. The app picks the asset that matches its own build: `GorgonNexus-framework.exe` for the installed framework-dependent build, or `GorgonNexus.exe` for the portable self-contained build. A `.zip` asset containing `GorgonNexus.exe` also works, and installer packages are skipped. The release tag must use semantic versioning such as `v0.4.3`; the app compares that tag against its own version.
+The latest release is read from the GitHub Releases API. The app picks the asset that matches its own build: `GorgonNexus-framework.exe` for the installed framework-dependent build, or `GorgonNexus.exe` for the portable self-contained build. A `.zip` asset containing `GorgonNexus.exe` also works, and installer packages are skipped. The release tag must use semantic versioning such as `v0.4.4`; the app compares that tag against its own version.
 
 The setup package installs the .NET 10 Desktop Runtime once if it is missing. Installed copies therefore download only the small framework-dependent executable for each update, while the portable self-contained build still downloads the full package because it carries the runtime inside the executable. Installing the runtime is a one-time step, and Windows may ask for permission to install it.
 
@@ -160,7 +161,7 @@ Each GitHub release provides:
 - `GorgonNexusSetup-{version}.exe`: per-user installer with Start Menu and optional desktop shortcuts; installs the .NET Desktop Runtime when needed.
 - `SHA256SUMS.txt`: SHA-256 checksums for the four assets above.
 
-Pushing a tag such as `v0.4.3` runs `.github/workflows/release.yml`, which builds, tests, packages, generates `SHA256SUMS.txt`, publishes the release assets automatically, and publishes the matching `CHANGELOG.md` section as the release notes. The workflow fails if `CHANGELOG.md` has no section for the version being released.
+Pushing a tag such as `v0.4.4` runs `.github/workflows/release.yml`, which builds, tests, packages, generates `SHA256SUMS.txt`, publishes the release assets automatically, and publishes the matching `CHANGELOG.md` section as the release notes. The workflow fails if `CHANGELOG.md` has no section for the version being released.
 
 ## Build
 
@@ -197,7 +198,7 @@ The installer is written to `artifacts\GorgonNexusSetup-{version}.exe`.
 To publish a release, add the release notes to `CHANGELOG.md`, bump the version in `Directory.Build.props` to match, commit both, then push a matching tag:
 
 ```powershell
-git tag v0.4.3
+git tag v0.4.4
 git push origin master --tags
 ```
 
@@ -222,7 +223,7 @@ Versions follow `x.y.z`:
 - `y` changes for a new feature or major overhaul.
 - `z` changes for minor additions, tweaks, and fixes.
 
-The current release is `0.4.3`.
+The current release is `0.4.4`.
 
 ## Feedback
 

@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Windows.Input;
+using System.Windows.Threading;
 using GorgonNexus.App.Services;
 using GorgonNexus.Core.Models;
 using GorgonNexus.VendorRoutes;
@@ -11,21 +12,34 @@ namespace GorgonNexus.App.ViewModels;
 public sealed class VendorRoutesViewModel : ObservableObject
 {
     private readonly AppHost _host;
+    private readonly DispatcherTimer _refreshTimer;
     private VendorRouteResult? _result;
     private VendorCharacterFilterViewModel? _selectedCharacterFilter;
     private int _minimumVendorMoney;
-    private string _statusMessage = "Choose what you want to sell, then search.";
-    private bool _isSearching;
+    private string _statusMessage = "Choose what you want to sell.";
     private bool _isRebuildingCharacters;
     private string _itemQuery = string.Empty;
     private VendorItemSuggestionViewModel? _selectedItemSuggestion;
     private int? _selectedItemTypeId;
     private bool _isSyncingItemQuery;
     private bool _suppressItemSuggestions;
+    private bool _suppressAutoRefresh;
+    private bool _isApplyingAutoSearch;
 
     public VendorRoutesViewModel(AppHost host)
     {
         _host = host;
+        _suppressAutoRefresh = true;
+        _refreshTimer = new DispatcherTimer
+        {
+            Interval = TimeSpan.FromMilliseconds(200)
+        };
+        _refreshTimer.Tick += (_, _) =>
+        {
+            _refreshTimer.Stop();
+            ApplyAutoSearch();
+        };
+
         _minimumVendorMoney = Math.Max(0, host.SettingsService.Settings.VendorMoneyThreshold);
 
         var settings = host.SettingsService.Settings;
@@ -48,7 +62,6 @@ public sealed class VendorRoutesViewModel : ObservableObject
             Categories.Add(filter);
         }
 
-        SearchCommand = new AsyncRelayCommand(SearchAsync);
         SelectAllCommand = new RelayCommand(() =>
         {
             foreach (var category in Categories)
@@ -68,6 +81,8 @@ public sealed class VendorRoutesViewModel : ObservableObject
         {
             ItemQuery = settings.VendorCustomItemName;
         }
+
+        _suppressAutoRefresh = false;
     }
 
     public ObservableCollection<VendorCategoryFilterViewModel> Categories { get; } = new();
@@ -99,6 +114,7 @@ public sealed class VendorRoutesViewModel : ObservableObject
             }
 
             RefreshItemSuggestions();
+            ScheduleAutoRefresh();
         }
     }
 
@@ -119,6 +135,7 @@ public sealed class VendorRoutesViewModel : ObservableObject
                     _selectedItemTypeId = null;
                 }
 
+                ScheduleAutoRefresh();
                 return;
             }
 
@@ -136,6 +153,7 @@ public sealed class VendorRoutesViewModel : ObservableObject
             }
 
             PersistVendorPreferences(includeMoneyThreshold: false);
+            ScheduleAutoRefresh();
         }
     }
 
@@ -158,7 +176,13 @@ public sealed class VendorRoutesViewModel : ObservableObject
     public int MinimumVendorMoney
     {
         get => _minimumVendorMoney;
-        set => SetProperty(ref _minimumVendorMoney, Math.Max(0, value));
+        set
+        {
+            if (SetProperty(ref _minimumVendorMoney, Math.Max(0, value)))
+            {
+                ScheduleAutoRefresh();
+            }
+        }
     }
 
     public VendorCharacterFilterViewModel? SelectedCharacterFilter
@@ -181,12 +205,6 @@ public sealed class VendorRoutesViewModel : ObservableObject
         set => SetProperty(ref _statusMessage, value);
     }
 
-    public bool IsSearching
-    {
-        get => _isSearching;
-        set => SetProperty(ref _isSearching, value);
-    }
-
     public bool HasResults => Zones.Count > 0;
     public int RouteCount => Result?.RouteCount ?? 0;
     public int VisibleRouteCount => Zones.Sum(zone => zone.Routes.Count);
@@ -200,7 +218,7 @@ public sealed class VendorRoutesViewModel : ObservableObject
         {
             if (Result is null)
             {
-                return "No search run yet";
+                return "No vendor results yet";
             }
 
             var suffix = SelectedCharacterFilter is { IsAll: false }
@@ -224,9 +242,10 @@ public sealed class VendorRoutesViewModel : ObservableObject
         }
     }
 
-    public ICommand SearchCommand { get; }
     public ICommand SelectAllCommand { get; }
     public ICommand ClearCategoriesCommand { get; }
+
+    public event EventHandler? ResultsChanged;
 
     public void RefreshFromHost()
     {
@@ -261,7 +280,7 @@ public sealed class VendorRoutesViewModel : ObservableObject
             ? SelectedCharacterFilter is { IsAll: false }
                 ? $"No vendors match these filters for {SelectedCharacterFilter.DisplayName}."
                 : "No vendors match these filters."
-            : $"{VisibleRouteCount} vendor matches · searched {Result.GeneratedAt.ToLocalTime():t}";
+            : $"{VisibleRouteCount} vendor matches · updated {Result.GeneratedAt.ToLocalTime():t}";
     }
 
     private void RebuildCharacterFilters()
@@ -425,15 +444,11 @@ public sealed class VendorRoutesViewModel : ObservableObject
             return true;
         }
 
-        if (ItemSuggestions.Count == 1)
-        {
-            SelectedItemSuggestion = ItemSuggestions[0];
-            return true;
-        }
-
         StatusMessage = ItemSuggestions.Count == 0
             ? $"No item matches \"{query}\"."
-            : "Choose one of the matching items first.";
+            : ItemSuggestions.Count == 1
+                ? "Choose the matching item from the list."
+                : "Choose one of the matching items from the list.";
         return false;
     }
 
@@ -445,25 +460,41 @@ public sealed class VendorRoutesViewModel : ObservableObject
             Detail = item.InternalName
         };
 
-    private async Task SearchAsync()
+    private void ScheduleAutoRefresh()
     {
-        if (Categories.Any(category => category.IsCustom && category.IsSelected) &&
-            !TryResolveCustomItem())
+        if (_suppressAutoRefresh || _isApplyingAutoSearch)
         {
             return;
         }
 
-        IsSearching = true;
-        try
+        _refreshTimer.Stop();
+        _refreshTimer.Start();
+    }
+
+    private void ApplyAutoSearch()
+    {
+        if (Categories.Any(category => category.IsCustom && category.IsSelected))
         {
-            PersistVendorPreferences(includeMoneyThreshold: true);
-            RefreshFromHost();
-            await Task.CompletedTask;
+            _isApplyingAutoSearch = true;
+            bool resolved;
+            try
+            {
+                resolved = TryResolveCustomItem();
+            }
+            finally
+            {
+                _isApplyingAutoSearch = false;
+            }
+
+            if (!resolved)
+            {
+                return;
+            }
         }
-        finally
-        {
-            IsSearching = false;
-        }
+
+        PersistVendorPreferences(includeMoneyThreshold: true);
+        RefreshFromHost();
+        ResultsChanged?.Invoke(this, EventArgs.Empty);
     }
 
     private void OnCategoryPreferenceChanged(object? sender, PropertyChangedEventArgs e)
@@ -476,6 +507,7 @@ public sealed class VendorRoutesViewModel : ObservableObject
         }
 
         PersistVendorPreferences(includeMoneyThreshold: false);
+        ScheduleAutoRefresh();
     }
 
     private void PersistVendorPreferences(bool includeMoneyThreshold)

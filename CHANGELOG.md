@@ -2,6 +2,13 @@
 
 All notable changes to Gorgon Nexus are listed here. Each release section is published as the GitHub release notes and bundled into the app for the What's New screen. Entries start with 0.1.7, the first release built by the automated release workflow.
 
+## [0.4.4] - 2026-12-24
+
+### Changed
+- Clicking anywhere on a Vendor Routes category card toggles that category, while price and item inputs keep working normally.
+- Vendor routes now update automatically when categories, item selection, price limits, or minimum vendor money change.
+- Removed the Find vendors button.
+
 ## [0.4.3] - 2026-12-19
 
 ### Changed

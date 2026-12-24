@@ -45,6 +45,7 @@ public sealed class MainViewModel : ObservableObject
         Overview = new OverviewViewModel(host);
         WorkOrders = new WorkOrdersViewModel(host, RefreshAfterSettingsChangeAsync);
         VendorRoutes = new VendorRoutesViewModel(host);
+        VendorRoutes.ResultsChanged += OnVendorRoutesResultsChanged;
         Data = new DataViewModel(host, () => RefreshAllAsync(checkGameData: false));
         Settings = new SettingsViewModel(host, OnSettingsSavedAsync);
         Settings.ViewWhatsNewRequested += (_, _) => ShowCurrentWhatsNew();
@@ -588,6 +589,18 @@ public sealed class MainViewModel : ObservableObject
         }
 
         return $"{bytes} B";
+    }
+
+    private void OnVendorRoutesResultsChanged(object? sender, EventArgs e)
+    {
+        FullyResetCharacters = VendorRoutes.FullyResetCharacters;
+        var navItem = NavItems.FirstOrDefault(item => item.Key == "VendorRoutes");
+        if (navItem is not null)
+        {
+            navItem.Badge = FullyResetCharacters;
+        }
+
+        Overview.Update(_host, _host.WorkOrderEvaluation, VendorRoutes.Result);
     }
 
     private void UpdateFromHost()
